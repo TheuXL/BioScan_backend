@@ -1,0 +1,9 @@
+node_modules
+.env
+.env.*
+.git
+.github
+__tests__
+*.md
+dist
+.DS_Store

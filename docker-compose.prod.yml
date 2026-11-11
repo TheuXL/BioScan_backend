@@ -1,0 +1,29 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    container_name: bioscan-backend
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - MONGODB_URI=mongodb://mongodb:27017/BioScanDB
+    restart: unless-stopped
+    depends_on:
+      - mongodb
+
+  mongodb:
+    image: mongo:7
+    container_name: bioscan-mongodb
+    volumes:
+      - mongodb_data:/data/db
+    restart: unless-stopped
+    expose:
+      - "27017"
+
+volumes:
+  mongodb_data:
