@@ -1,0 +1,45 @@
+name: Deploy release
+
+on:
+  push:
+    branches: [release]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-backend-release
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy backend release to VPS
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            set -euo pipefail
+            mkdir -p /opt/bioscan/backend-release
+            if [ ! -d /opt/bioscan/backend-release/.git ]; then
+              git clone --branch release https://github.com/TheuXL/BioScan_backend.git /opt/bioscan/backend-release
+            fi
+            cd /opt/bioscan/backend-release
+            git fetch origin release
+            git reset --hard origin/release
+            if [ ! -f .env.release ]; then
+              echo "missing /opt/bioscan/backend-release/.env.release"
+              exit 1
+            fi
+            docker compose -f docker-compose.release.yml up -d --build
+            docker image prune -f
+            for i in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:3001/health >/dev/null; then
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "release health check failed"
+            docker logs bioscan-backend-release --tail 80
+            exit 1

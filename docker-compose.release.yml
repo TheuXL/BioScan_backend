@@ -1,0 +1,22 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    container_name: bioscan-backend-release
+    ports:
+      - "127.0.0.1:3001:3000"
+    env_file:
+      - .env.release
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - MONGODB_URI=mongodb://bioscan-mongodb:27017/BioScanDB_release
+    restart: unless-stopped
+    networks:
+      - backend_default
+
+networks:
+  backend_default:
+    external: true
+    name: backend_default
