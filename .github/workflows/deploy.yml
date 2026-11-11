@@ -26,4 +26,12 @@ jobs:
             git reset --hard origin/main
             docker compose -f docker-compose.prod.yml up -d --build
             docker image prune -f
-            curl -fsS http://127.0.0.1:3000/health >/dev/null
+            for i in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:3000/health >/dev/null; then
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "health check failed"
+            docker logs bioscan-backend --tail 80
+            exit 1
