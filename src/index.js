@@ -26,6 +26,7 @@ const { createGlimsRoutes } = require('./infrastructure/apis/GLIMS/GlimsRoutes')
 const { createGlobeRoutes } = require('./infrastructure/apis/Globe/GlobeRoutes');
 const { createGlobeFireRoutes } = require('./infrastructure/apis/Globe/GlobeFireRoutes');
 const { createGlobeOceanRoutes } = require('./infrastructure/apis/Globe/GlobeOceanRoutes');
+const { createReportRoutes } = require('./infrastructure/apis/Report/ReportRoutes');
 const { ExtinctionService } = require('./infrastructure/apis/Extinction/ExtinctionService');
 const { createExtinctionRoutes } = require('./infrastructure/apis/Extinction/ExtinctionRoutes');
 
@@ -86,6 +87,9 @@ app.use('/api/ocean', createGlobeOceanRoutes(oceanGlobeRouter, depsGlobe));
 
 const globeRouter = express.Router();
 app.use('/api/globe', createGlobeRoutes(globeRouter, depsGlobe));
+
+const reportRouter = express.Router();
+app.use('/api/reports', createReportRoutes(reportRouter, depsGlobe));
 
 // Connect to MongoDB
 mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/bio_scan_db')

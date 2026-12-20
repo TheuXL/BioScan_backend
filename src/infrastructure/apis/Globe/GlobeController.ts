@@ -1,66 +1,14 @@
 import { Request, Response } from 'express';
-import { NasaFireModel } from '../NASA/NasaFire/NasaFireModels';
-import { UsgsEarthquakeService } from '../UsgsEarthquake/UsgsEarthquakeService';
-import { DEFAULT_QUERY_PARAMS } from '../UsgsEarthquake/UsgsEarthquakeTypes';
-import { GlimsService } from '../GLIMS/GlimsService';
-import { OceanPollutionService } from '../OceanPollution/OceanPollutionService';
-import { EPA_R9_MARINE_DEBRIS_DATASETS, HTTP_CONFIG as OceanHttpCfg } from '../OceanPollution/OceanPollutionTypes';
 import type { ExtinctionService } from '../Extinction/ExtinctionService';
-import { GLOBE_LAYER_IDS, GLOBE_SCHEMA_VERSION, LIMITS, type RespostaCamadaGloboV1 } from './GlobeTypes';
-import {
-  geoJsonParaLixoMarinho,
-  geoJsonParaSismos,
-  geoJsonParaGeleiras,
-  normalizarAmeacadaGbif,
-  normalizarIncendio
-} from './GlobeNormalization';
-
-function envelope(
-  camadaId: string,
-  pontos: RespostaCamadaGloboV1['pontos'],
-  opts?: { totalMatching?: number; offset?: number; limit?: number; hasMore?: boolean }
-): RespostaCamadaGloboV1 {
-  const offset = opts?.offset ?? 0;
-  const limit = opts?.limit;
-  const totalMatching = opts?.totalMatching;
-  const out: RespostaCamadaGloboV1 = {
-    schemaVersion: GLOBE_SCHEMA_VERSION,
-    camada: camadaId,
-    count: pontos.length,
-    pontos
-  };
-  if (totalMatching !== undefined) {
-    out.totalMatching = totalMatching;
-  }
-  if (opts?.offset !== undefined) {
-    out.offset = offset;
-  }
-  if (limit !== undefined) {
-    out.limit = limit;
-  }
-  if (opts?.hasMore !== undefined) {
-    out.hasMore = opts.hasMore;
-  } else if (totalMatching !== undefined && limit !== undefined) {
-    out.hasMore = offset + pontos.length < totalMatching;
-  }
-  return out;
-}
-
-function parseOffset(req: Request): number {
-  const raw = req.query.offset;
-  if (raw === undefined || raw === null || String(raw) === '') return 0;
-  const n = Number.parseInt(String(raw), 10);
-  return Number.isInteger(n) && n >= 0 ? n : 0;
-}
+import { GLOBE_LAYER_IDS, GLOBE_SCHEMA_VERSION, LIMITS } from './GlobeTypes';
+import { GlobeService, type GlobeServiceDeps } from './GlobeService';
 
 export class GlobeController {
-  constructor(
-    private readonly deps: {
-      usgs: UsgsEarthquakeService;
-      ocean: OceanPollutionService;
-      glims: GlimsService;
-    }
-  ) {}
+  private readonly service: GlobeService;
+
+  constructor(deps: GlobeServiceDeps) {
+    this.service = new GlobeService(deps);
+  }
 
   getDiscovery(_req: Request, res: Response): void {
     res.status(200).json({
@@ -136,27 +84,7 @@ export class GlobeController {
         return;
       }
 
-      const limit = Number.parseInt(String(req.query.limit ?? LIMITS.DEFAULT), 10);
-      const offset = parseOffset(req);
-      const { source, startDate, endDate } = req.query;
-
-      const query: Record<string, unknown> = {};
-      if (source) query.source = source;
-      if (startDate || endDate) {
-        query.acq_date = {};
-        if (startDate) (query.acq_date as Record<string, string>).$gte = String(startDate);
-        if (endDate) (query.acq_date as Record<string, string>).$lte = String(endDate);
-      }
-
-      const totalMatching = await NasaFireModel.countDocuments(query);
-      const docs = await NasaFireModel.find(query)
-        .sort({ acq_date: -1, acq_time: -1 })
-        .skip(offset)
-        .limit(limit)
-        .lean();
-
-      const pontos = docs.map((d) => normalizarIncendio(d as Parameters<typeof normalizarIncendio>[0]));
-      res.status(200).json(envelope('incendio', pontos, { totalMatching, offset, limit }));
+      res.status(200).json(await this.service.listIncendios(req.query));
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       console.error('Globe incendios:', message);
@@ -175,51 +103,7 @@ export class GlobeController {
         return;
       }
 
-      const limit = Number.parseInt(String(req.query.limit ?? LIMITS.DEFAULT), 10);
-      const offset = parseOffset(req);
-      const category =
-        req.query.category !== undefined && String(req.query.category) !== ''
-          ? String(req.query.category).trim().toUpperCase()
-          : undefined;
-
-      let minLatitude: number | undefined;
-      let maxLatitude: number | undefined;
-      let minLongitude: number | undefined;
-      let maxLongitude: number | undefined;
-      if (
-        req.query.minLatitude !== undefined &&
-        req.query.maxLatitude !== undefined &&
-        req.query.minLongitude !== undefined &&
-        req.query.maxLongitude !== undefined
-      ) {
-        minLatitude = Number.parseFloat(String(req.query.minLatitude));
-        maxLatitude = Number.parseFloat(String(req.query.maxLatitude));
-        minLongitude = Number.parseFloat(String(req.query.minLongitude));
-        maxLongitude = Number.parseFloat(String(req.query.maxLongitude));
-      }
-
-      const totalMatching = await ext.countOccurrences({
-        category,
-        minLatitude,
-        maxLatitude,
-        minLongitude,
-        maxLongitude
-      });
-
-      const rows = await ext.listOccurrences({
-        limit,
-        offset,
-        category,
-        minLatitude,
-        maxLatitude,
-        minLongitude,
-        maxLongitude
-      });
-
-      const pontos = rows.map((d) =>
-        normalizarAmeacadaGbif(d as Parameters<typeof normalizarAmeacadaGbif>[0])
-      );
-      res.status(200).json(envelope('ameacada_gbif', pontos, { totalMatching, offset, limit }));
+      res.status(200).json(await this.service.listEspeciesAmeacadas(ext, req.query));
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       console.error('Globe especies-ameacadas:', message);
@@ -229,35 +113,7 @@ export class GlobeController {
 
   async getSismos(req: Request, res: Response): Promise<void> {
     try {
-      const limit = Number.parseInt(String(req.query.limit ?? LIMITS.DEFAULT), 10);
-      const offset = parseOffset(req);
-
-      const base = this.deps.usgs.parseExpressQuery(req.query as Record<string, unknown>);
-      const { offset: _o, limit: _l, ...usgsRest } = base;
-      const params: Record<string, string> = {
-        ...DEFAULT_QUERY_PARAMS,
-        ...usgsRest,
-        format: 'geojson',
-        limit: String(Math.min(limit, 20_000))
-      };
-      if (offset > 0) {
-        params.offset = String(offset);
-      }
-
-      const raw = await this.deps.usgs.queryEvents(params);
-      let pontos = geoJsonParaSismos(raw);
-      if (pontos.length > limit) {
-        pontos = pontos.slice(0, limit);
-      }
-
-      const meta =
-        raw && typeof raw === 'object' && 'metadata' in raw
-          ? (raw as { metadata?: { count?: number } }).metadata
-          : undefined;
-      const totalMatching =
-        typeof meta?.count === 'number' ? meta.count : offset + pontos.length;
-
-      res.status(200).json(envelope('sismo', pontos, { totalMatching, offset, limit }));
+      res.status(200).json(await this.service.listSismos(req.query));
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       console.error('Globe sismos:', message);
@@ -266,34 +122,7 @@ export class GlobeController {
   }
   async getGeleiras(req: Request, res: Response): Promise<void> {
     try {
-      const limit = Number.parseInt(String(req.query.limit ?? LIMITS.DEFAULT), 10);
-      const offset = parseOffset(req);
-      const layer = String(req.query.layer ?? 'outlines');
-      const bbox = String(req.query.bbox ?? '-180,-90,180,90');
-      const featureCountRaw = req.query.feature_count;
-      const featureCount = featureCountRaw
-        ? Number.parseInt(String(featureCountRaw), 10)
-        : limit + offset;
-      const fetchCount = Number.isFinite(featureCount)
-        ? Math.max(featureCount, limit + offset)
-        : limit + offset;
-
-      const raw = await this.deps.glims.getLayerGeoJson(layer, {
-        bbox,
-        srs: 'EPSG:4326',
-        feature_count: fetchCount
-      });
-
-      let pontos = geoJsonParaGeleiras(raw);
-      const totalMatching = pontos.length;
-      if (offset > 0) {
-        pontos = pontos.slice(offset);
-      }
-      if (pontos.length > limit) {
-        pontos = pontos.slice(0, limit);
-      }
-
-      res.status(200).json(envelope('geleira', pontos, { totalMatching, offset, limit }));
+      res.status(200).json(await this.service.listGeleiras(req.query));
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       console.error('Globe geleiras:', message);
@@ -306,41 +135,7 @@ export class GlobeController {
 
   async getLixoMarinho(req: Request, res: Response): Promise<void> {
     try {
-      const limit = Number.parseInt(String(req.query.limit ?? LIMITS.DEFAULT), 10);
-      const offset = parseOffset(req);
-      const dataset = req.query.dataset
-        ? String(req.query.dataset)
-        : EPA_R9_MARINE_DEBRIS_DATASETS[0];
-      const layerId = Number.parseInt(String(req.query.layerId ?? '1'), 10);
-      const resultRecordCount = Number.parseInt(
-        String(req.query.resultRecordCount ?? Math.min(limit, OceanHttpCfg.MAX_RESULT_RECORD_COUNT)),
-        10
-      );
-
-      const pageSize = Math.min(
-        Math.max(resultRecordCount, 1),
-        OceanHttpCfg.MAX_RESULT_RECORD_COUNT,
-        limit
-      );
-
-      const raw = await this.deps.ocean.queryLayerGeoJson(dataset, layerId, {
-        resultRecordCount: pageSize,
-        resultOffset: offset,
-        where: req.query.where ? String(req.query.where) : undefined
-      });
-
-      let pontos = geoJsonParaLixoMarinho(raw, dataset);
-      if (pontos.length > limit) {
-        pontos = pontos.slice(0, limit);
-      }
-
-      res.status(200).json(
-        envelope('lixo_marinho', pontos, {
-          offset,
-          limit,
-          hasMore: pontos.length >= pageSize
-        })
-      );
+      res.status(200).json(await this.service.listLixoMarinho(req.query));
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       console.error('Globe lixo-marinho:', message);
