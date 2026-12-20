@@ -1,0 +1,418 @@
+{
+  "brand": {
+    "tagline": "Plataforma de monitoramento ambiental global"
+  },
+  "meta": {
+    "subject": "Relatório de dados da camada {{title}}",
+    "keyword": "relatório"
+  },
+  "cover": {
+    "title": "Relatório de Dados BioScan: {{title}}",
+    "version": "Versão {{version}}",
+    "platform": "Plataforma {{name}}",
+    "source": "Fonte dos dados: {{source}}"
+  },
+  "frontMatter": {
+    "technicalInfo": "Informações Técnicas",
+    "topic": "Tópico",
+    "reference": "Referência",
+    "primarySource": "Fonte primária",
+    "sourcePortal": "Portal da fonte",
+    "endpoint": "Endpoint BioScan",
+    "pdfReport": "Relatório PDF",
+    "acronyms": "Abreviações e Siglas",
+    "acronym": "Sigla",
+    "meaning": "Significado",
+    "history": "Histórico do Documento",
+    "revision": "Revisão",
+    "date": "Data",
+    "description": "Descrição",
+    "historyEntry": "Relatório gerado automaticamente pelo BioScan em {{date}}.",
+    "coverNote": "Imagem da capa: distribuição espacial de {{count}} registros da camada {{title}}{{period}}.",
+    "period": ", de {{start}} a {{end}}"
+  },
+  "layout": {
+    "contents": "Sumário",
+    "tables": "Lista de Tabelas",
+    "figures": "Lista de Figuras",
+    "table": "Tabela {{number}}: {{caption}}",
+    "figure": "Figura {{number}}: {{caption}}",
+    "continued": "(continuação)"
+  },
+  "introduction": {
+    "title": "Introdução",
+    "text": "Este documento reúne os dados da camada {{title}} disponibilizados pela plataforma BioScan. Seu objetivo é oferecer ao usuário uma visão consolidada dos registros consultados, da fonte que os produziu e das limitações que devem ser consideradas na sua interpretação.",
+    "aboutTitle": "Sobre o BioScan",
+    "aboutText": "O BioScan é uma plataforma de monitoramento ambiental que integra fontes públicas de dados científicos sobre incêndios, sismos, biodiversidade, oceanos e gelo, apresentando-os sobre um globo interativo. Todas as camadas são normalizadas no contrato PontoGloboV1, o que permite comparar fontes distintas a partir dos mesmos campos de posição, tempo, origem e severidade.",
+    "sourceTitle": "Fonte de Dados",
+    "terminologyTitle": "Terminologia",
+    "recordTitle": "Registro",
+    "recordText": "Cada linha deste relatório é um registro: uma observação georreferenciada produzida pela fonte e normalizada pelo BioScan.",
+    "severityTitle": "Severidade",
+    "timeTitle": "Momento",
+    "timeText": "Instante da observação, expresso em Tempo Universal Coordenado (UTC). Quando a fonte não informa a data, o campo fica vazio.",
+    "coordinatesTitle": "Coordenadas",
+    "coordinatesText": "Latitude e longitude em graus decimais, no datum WGS 84."
+  },
+  "query": {
+    "title": "Parâmetros da Consulta",
+    "text": "Os registros foram obtidos do endpoint {{endpoint}} da API BioScan em {{date}}. A tabela abaixo resume os parâmetros aplicados à consulta.",
+    "parameter": "Parâmetro",
+    "value": "Valor",
+    "layer": "Camada",
+    "endpoint": "Endpoint",
+    "included": "Registros incluídos",
+    "totalMatching": "Total correspondente na fonte",
+    "generatedAt": "Gerado em",
+    "caption": "Parâmetros aplicados à consulta.",
+    "labels": {
+      "limit": "Limite de registros",
+      "offset": "Deslocamento (offset)",
+      "source": "Sensor / fonte",
+      "startDate": "Data inicial",
+      "endDate": "Data final",
+      "category": "Categoria IUCN",
+      "minLatitude": "Latitude mínima",
+      "maxLatitude": "Latitude máxima",
+      "minLongitude": "Longitude mínima",
+      "maxLongitude": "Longitude máxima",
+      "minlatitude": "Latitude mínima",
+      "maxlatitude": "Latitude máxima",
+      "minlongitude": "Longitude mínima",
+      "maxlongitude": "Longitude máxima",
+      "starttime": "Início",
+      "endtime": "Fim",
+      "minmagnitude": "Magnitude mínima",
+      "maxmagnitude": "Magnitude máxima",
+      "layer": "Camada GLIMS",
+      "bbox": "Recorte geográfico (bbox)",
+      "dataset": "Conjunto de dados EPA",
+      "layerId": "Camada ArcGIS",
+      "where": "Filtro ArcGIS (where)"
+    }
+  },
+  "statistics": {
+    "title": "Resumo Estatístico",
+    "overviewTitle": "Visão Geral",
+    "indicator": "Indicador",
+    "value": "Valor",
+    "inReport": "Registros no relatório",
+    "totalMatching": "Total correspondente na fonte",
+    "first": "Primeiro registro (UTC)",
+    "last": "Último registro (UTC)",
+    "latitude": "Latitude (mín. / máx.)",
+    "longitude": "Longitude (mín. / máx.)",
+    "origins": "Origens",
+    "overviewCaption": "Indicadores gerais dos registros incluídos.",
+    "severityTitle": "Distribuição por Severidade",
+    "class": "Classe",
+    "records": "Registros",
+    "severityCaption": "Registros por classe de severidade.",
+    "unclassified": "Sem classificação",
+    "others": "Outras",
+    "spatialTitle": "Distribuição Espacial",
+    "spatialText": "A figura abaixo apresenta a posição de cada registro numa projeção equirretangular (Plate Carrée), com linhas de referência a cada 30 graus. Em seguida, os registros são agrupados por faixas de latitude.",
+    "spatialCaption": "Distribuição espacial dos registros da camada {{title}}.",
+    "latitudeBand": "Faixa de latitude",
+    "latitudeCaption": "Registros por faixa de latitude.",
+    "bands": ["60° N a 90° N", "30° N a 60° N", "0° a 30° N", "0° a 30° S", "30° S a 60° S", "60° S a 90° S"],
+    "temporalTitle": "Distribuição Temporal",
+    "temporalEmpty": "A fonte não informa datas para os registros incluídos neste relatório.",
+    "temporalTextDay": "Contagem de registros por dia, do período mais recente para o mais antigo.",
+    "temporalTextMonth": "Contagem de registros por mês, do período mais recente para o mais antigo.",
+    "temporalOmitted": "Os {{count}} registros de períodos mais antigos foram agregados na última linha.",
+    "period": "Período (UTC)",
+    "previousPeriods": "Períodos anteriores",
+    "temporalCaptionDay": "Registros por dia.",
+    "temporalCaptionMonth": "Registros por mês."
+  },
+  "records": {
+    "title": "Registros",
+    "text": "A tabela abaixo lista os {{count}} registros incluídos neste relatório, na ordem retornada pela fonte. Coordenadas em graus decimais (WGS 84) e horários em UTC.",
+    "remaining": "O total correspondente na fonte é de {{total}} registros; para obter os demais, gere um novo relatório com deslocamento (offset) ou filtros mais restritos.",
+    "number": "Nº",
+    "dateTime": "Data/hora (UTC)",
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "severity": "Severidade",
+    "identification": "Identificação",
+    "caption": "Registros incluídos no relatório."
+  },
+  "limitations": {
+    "title": "Limitações Conhecidas"
+  },
+  "faq": {
+    "title": "Perguntas Frequentes",
+    "items": [
+      {
+        "question": "Como citar estes dados?",
+        "answer": "Cite a fonte primária ({{source}}) conforme as referências da Seção 7 e mencione o BioScan como plataforma de acesso, com a data de geração deste relatório."
+      },
+      {
+        "question": "O relatório é atualizado automaticamente?",
+        "answer": "Não. O relatório é um retrato dos dados no momento da geração. Para obter a versão mais recente, gere um novo relatório pela plataforma."
+      },
+      {
+        "question": "Como obter os dados em formato aberto?",
+        "answer": "O mesmo conjunto pode ser consultado em JSON no endpoint {{endpoint}} da API BioScan, com os parâmetros listados na Seção 2."
+      }
+    ]
+  },
+  "references": {
+    "title": "Referências"
+  },
+  "sites": {
+    "title": "Sites Relevantes"
+  },
+  "appendix": {
+    "label": "Apêndice A",
+    "title": "Dicionário de Campos",
+    "text": "Campos comuns a todas as camadas do contrato PontoGloboV1 e campos específicos da fonte, disponíveis no objeto detalhes de cada registro na API.",
+    "field": "Campo",
+    "description": "Descrição",
+    "contractCaption": "Campos do contrato PontoGloboV1.",
+    "sourceCaption": "Campos específicos da fonte {{source}}.",
+    "contract": {
+      "lat": "Latitude em graus decimais (WGS 84), positiva no hemisfério norte.",
+      "lon": "Longitude em graus decimais (WGS 84), positiva a leste de Greenwich.",
+      "tipo": "Identificador lógico da camada a que o registro pertence.",
+      "momento": "Data e hora da observação em ISO 8601 (UTC); vazio quando a fonte não informa.",
+      "origem": "Nome da fonte de dados que produziu o registro.",
+      "idFonte": "Identificador estável do registro na fonte de origem.",
+      "severidade": "Escala textual ou numérica própria de cada camada (ver Seção 3.2).",
+      "titulo": "Rótulo legível do registro, quando disponível."
+    }
+  },
+  "layers": {
+    "incendio": {
+      "title": "Focos de Calor Ativos (NASA FIRMS)",
+      "description": [
+        "O Fire Information for Resource Management System (FIRMS) distribui, em tempo quase real, as detecções de fogo ativo dos sensores MODIS (satélites Terra e Aqua, resolução de 1 km) e VIIRS (satélites S-NPP, NOAA-20 e NOAA-21, resolução de 375 m).",
+        "Cada registro corresponde ao centro de um pixel em que o algoritmo de detecção identificou uma anomalia térmica no momento da passagem do satélite. O BioScan sincroniza esses dados periodicamente e os armazena no MongoDB, de onde este relatório foi extraído."
+      ],
+      "severity": "Nível de confiança da detecção. Os produtos VIIRS usam as classes l (baixa), n (nominal) e h (alta); os produtos MODIS usam um valor de 0 a 100%, aqui agrupado em baixa (abaixo de 30), nominal (30 a 79) e alta (a partir de 80). Na ausência de confiança, usa-se a potência radiativa do fogo (FRP).",
+      "severityLabels": {
+        "l": "Baixa (l)",
+        "n": "Nominal (n)",
+        "h": "Alta (h)",
+        "low": "Baixa",
+        "nominal": "Nominal",
+        "high": "Alta"
+      },
+      "severityBands": ["Baixa (0 a 29%)", "Nominal (30 a 79%)", "Alta (80 a 100%)"],
+      "acronyms": {
+        "FIRMS": "Fire Information for Resource Management System",
+        "FRP": "Fire Radiative Power (potência radiativa do fogo, MW)",
+        "LANCE": "Land, Atmosphere Near real-time Capability for EOS",
+        "MODIS": "Moderate Resolution Imaging Spectroradiometer",
+        "NOAA": "National Oceanic and Atmospheric Administration",
+        "S-NPP": "Suomi National Polar-orbiting Partnership",
+        "UTC": "Tempo Universal Coordenado",
+        "VIIRS": "Visible Infrared Imaging Radiometer Suite",
+        "WGS 84": "World Geodetic System 1984"
+      },
+      "limitations": [
+        {
+          "title": "Foco não é sinônimo de incêndio",
+          "text": "Um mesmo incêndio pode gerar várias detecções em pixels vizinhos e em passagens sucessivas, enquanto fogos pequenos ou de curta duração podem não ser detectados. Contagens de focos não devem ser lidas como número de incêndios nem como área queimada."
+        },
+        {
+          "title": "Nuvens, fumaça e dossel",
+          "text": "Cobertura de nuvens, fumaça densa e copas fechadas podem impedir a detecção. A ausência de focos numa região não garante ausência de fogo."
+        },
+        {
+          "title": "Falsos positivos",
+          "text": "Instalações industriais, queima de gás e superfícies muito quentes podem ser classificadas como fogo ativo, sobretudo nas detecções de baixa confiança."
+        },
+        {
+          "title": "Posição do registro",
+          "text": "As coordenadas indicam o centro do pixel (375 m no VIIRS, 1 km no MODIS) e não a posição exata da frente de fogo."
+        }
+      ],
+      "sites": [
+        "Portal oficial com mapas, downloads e documentação dos produtos de fogo ativo.",
+        "Descrição dos produtos MODIS e VIIRS de fogo ativo e seus atributos."
+      ],
+      "details": {
+        "confidence": "Confiança da detecção (VIIRS: l, n, h; MODIS: 0 a 100).",
+        "frp": "Potência radiativa do fogo, em megawatts.",
+        "daynight": "Período da passagem: D (dia) ou N (noite).",
+        "satellite": "Satélite que realizou a detecção.",
+        "acq_date": "Data de aquisição (AAAA-MM-DD, UTC).",
+        "acq_time": "Hora de aquisição (HHMM, UTC)."
+      }
+    },
+    "sismo": {
+      "title": "Eventos Sísmicos (USGS)",
+      "description": [
+        "Os eventos sísmicos são consultados sob demanda no catálogo ComCat, mantido pelo Advanced National Seismic System (ANSS) do Serviço Geológico dos Estados Unidos (USGS), por meio do serviço FDSN Event Web Service.",
+        "Cada registro corresponde ao epicentro estimado de um evento, acompanhado de magnitude, profundidade do hipocentro e estado de revisão."
+      ],
+      "severity": "Magnitude do evento. A escala depende do campo magType (por exemplo Mw, ml, mb ou md) e foi agrupada em classes usuais de intensidade.",
+      "severityBands": [
+        "Micro (abaixo de 2,0)",
+        "Menor (2,0 a 3,9)",
+        "Moderado (4,0 a 5,9)",
+        "Forte (6,0 a 6,9)",
+        "Maior (a partir de 7,0)"
+      ],
+      "acronyms": {
+        "ANSS": "Advanced National Seismic System",
+        "ComCat": "ANSS Comprehensive Earthquake Catalog",
+        "FDSN": "International Federation of Digital Seismograph Networks",
+        "Mw": "Magnitude de momento",
+        "USGS": "United States Geological Survey",
+        "UTC": "Tempo Universal Coordenado",
+        "WGS 84": "World Geodetic System 1984"
+      },
+      "limitations": [
+        {
+          "title": "Dados preliminares",
+          "text": "Eventos recentes têm magnitude e localização automáticas (status automatic), que podem ser revisadas pelos analistas nas horas ou dias seguintes."
+        },
+        {
+          "title": "Completude do catálogo",
+          "text": "A capacidade de detecção varia entre regiões. Eventos de pequena magnitude são registrados de forma mais completa onde há redes sismográficas densas."
+        },
+        {
+          "title": "Janela consultada",
+          "text": "Sem filtros de data, o serviço retorna os eventos mais recentes ordenados por tempo, limitados ao número de registros solicitado."
+        }
+      ],
+      "sites": [
+        "Mapas, feeds em tempo real e páginas de cada evento.",
+        "Descrição dos campos, tipos de magnitude e estados de revisão."
+      ],
+      "details": {
+        "depthKm": "Profundidade do hipocentro, em quilômetros.",
+        "magType": "Tipo de magnitude reportado pela rede.",
+        "status": "Estado de revisão: automatic ou reviewed.",
+        "tsunami": "Indicador de alerta de tsunami (1 = sim).",
+        "url": "Página do evento no portal do USGS."
+      }
+    },
+    "ameacada_gbif": {
+      "title": "Ocorrências de Espécies Ameaçadas (GBIF)",
+      "description": [
+        "O Global Biodiversity Information Facility (GBIF) agrega registros de ocorrência de espécies publicados por museus, herbários, programas de monitoramento e ciência cidadã em todo o mundo.",
+        "O BioScan sincroniza semanalmente as ocorrências georreferenciadas de espécies classificadas em categorias de ameaça da Lista Vermelha da IUCN e as armazena no MongoDB, de onde este relatório foi extraído."
+      ],
+      "severity": "Categoria da Lista Vermelha da IUCN associada à espécie no índice do GBIF: EX (extinta), EW (extinta na natureza), CR (criticamente em perigo), EN (em perigo), VU (vulnerável), NT (quase ameaçada), LC (pouco preocupante) e DD (dados insuficientes).",
+      "severityLabels": {
+        "EX": "EX - Extinta",
+        "EW": "EW - Extinta na natureza",
+        "CR": "CR - Criticamente em perigo",
+        "EN": "EN - Em perigo",
+        "VU": "VU - Vulnerável",
+        "NT": "NT - Quase ameaçada",
+        "LC": "LC - Pouco preocupante",
+        "DD": "DD - Dados insuficientes"
+      },
+      "acronyms": {
+        "CR": "Criticamente em perigo",
+        "EN": "Em perigo",
+        "GBIF": "Global Biodiversity Information Facility",
+        "IUCN": "International Union for Conservation of Nature",
+        "VU": "Vulnerável",
+        "WGS 84": "World Geodetic System 1984"
+      },
+      "limitations": [
+        {
+          "title": "Viés de amostragem",
+          "text": "Regiões e grupos taxonômicos mais estudados concentram mais registros. A densidade de pontos reflete o esforço de coleta, não necessariamente a abundância da espécie."
+        },
+        {
+          "title": "Coordenadas generalizadas",
+          "text": "Publicadores podem generalizar ou omitir coordenadas de espécies sensíveis para protegê-las, o que reduz a precisão espacial desses registros."
+        },
+        {
+          "title": "Categoria global",
+          "text": "A categoria IUCN refere-se ao estado de conservação global da espécie e não ao estado da população local representada por cada ocorrência."
+        }
+      ],
+      "sites": [
+        "Portal de dados de biodiversidade com buscas, downloads e citações.",
+        "Avaliações oficiais do estado de conservação das espécies."
+      ],
+      "details": {
+        "iucnRedListCategory": "Categoria da Lista Vermelha da IUCN.",
+        "country": "Código do país da ocorrência (ISO 3166-1 alfa-2).",
+        "taxonKey": "Identificador do táxon no backbone do GBIF."
+      }
+    },
+    "lixo_marinho": {
+      "title": "Observações de Lixo Marinho (EPA Região 9)",
+      "description": [
+        "A Região 9 da Agência de Proteção Ambiental dos Estados Unidos (EPA) publica levantamentos de detritos marinhos para a costa do Pacífico (Califórnia, Havaí e territórios associados) em serviços ArcGIS REST.",
+        "Os dados são consultados sob demanda pelo BioScan e cada registro corresponde a um ponto de observação ou amostragem de lixo."
+      ],
+      "severity": "Categoria ou tipo de detrito informado pelo levantamento (campos Debris_Cat ou Debris_Type).",
+      "acronyms": {
+        "ArcGIS": "Plataforma de informação geográfica da Esri",
+        "EPA": "United States Environmental Protection Agency",
+        "GeoJSON": "Formato aberto de dados geográficos baseado em JSON",
+        "REST": "Representational State Transfer"
+      },
+      "limitations": [
+        {
+          "title": "Cobertura regional",
+          "text": "Os dados cobrem apenas a área de atuação da Região 9 da EPA e não representam a distribuição global de lixo marinho."
+        },
+        {
+          "title": "Esforço de campo",
+          "text": "Os registros dependem de campanhas de levantamento. A ausência de pontos indica ausência de amostragem, não de lixo."
+        }
+      ],
+      "sites": [
+        "Serviços de mapa com os levantamentos publicados.",
+        "Programa da EPA para redução de lixo em ambientes aquáticos."
+      ],
+      "details": {
+        "dataset": "Serviço ArcGIS de origem do registro.",
+        "Debris_Cat": "Categoria do detrito.",
+        "Debris_Type": "Tipo do detrito.",
+        "Descriptio": "Descrição textual da observação.",
+        "Date": "Data do levantamento."
+      }
+    },
+    "geleira": {
+      "title": "Inventário de Geleiras (GLIMS)",
+      "description": [
+        "O Global Land Ice Measurements from Space (GLIMS) mantém um inventário global de contornos de geleiras derivados de imagens de satélite e de levantamentos de campo, hospedado pelo National Snow and Ice Data Center (NSIDC).",
+        "O BioScan consulta os contornos sob demanda e representa cada geleira pelo centroide aproximado do seu contorno externo."
+      ],
+      "severity": "Não se aplica: os registros de geleiras não possuem escala de severidade.",
+      "acronyms": {
+        "EPSG:4326": "Sistema de referência geográfica WGS 84",
+        "GLIMS": "Global Land Ice Measurements from Space",
+        "NSIDC": "National Snow and Ice Data Center",
+        "WMS": "Web Map Service"
+      },
+      "limitations": [
+        {
+          "title": "Centroide aproximado",
+          "text": "A posição de cada geleira é a média dos vértices do anel externo do contorno, o que pode deslocar o ponto em geleiras de forma irregular."
+        },
+        {
+          "title": "Datas heterogêneas",
+          "text": "Os contornos foram digitalizados a partir de imagens de datas distintas (campo src_date) e podem não refletir o recuo recente das geleiras."
+        },
+        {
+          "title": "Volume consultado",
+          "text": "A consulta é limitada pelo recorte geográfico e pelo número de feições solicitado, não cobrindo necessariamente todo o inventário."
+        }
+      ],
+      "sites": [
+        "Portal do inventário, com visualizador e downloads.",
+        "Página do conjunto de dados no NSIDC, com documentação e citação."
+      ],
+      "details": {
+        "glac_id": "Identificador da geleira no GLIMS.",
+        "glac_name": "Nome da geleira, quando existente.",
+        "area": "Área informada no inventário, em km².",
+        "status": "Estado do registro no banco GLIMS.",
+        "src_date": "Data da imagem ou levantamento de origem."
+      }
+    }
+  }
+}
