@@ -1,0 +1,418 @@
+{
+  "brand": {
+    "tagline": "Platform pemantauan lingkungan global"
+  },
+  "meta": {
+    "subject": "Laporan data lapisan {{title}}",
+    "keyword": "laporan"
+  },
+  "cover": {
+    "title": "Laporan Data BioScan: {{title}}",
+    "version": "Versi {{version}}",
+    "platform": "Platform {{name}}",
+    "source": "Sumber data: {{source}}"
+  },
+  "frontMatter": {
+    "technicalInfo": "Informasi Teknis",
+    "topic": "Topik",
+    "reference": "Referensi",
+    "primarySource": "Sumber primer",
+    "sourcePortal": "Portal sumber",
+    "endpoint": "Endpoint BioScan",
+    "pdfReport": "Laporan PDF",
+    "acronyms": "Singkatan dan Akronim",
+    "acronym": "Akronim",
+    "meaning": "Arti",
+    "history": "Riwayat Dokumen",
+    "revision": "Revisi",
+    "date": "Tanggal",
+    "description": "Deskripsi",
+    "historyEntry": "Laporan dibuat secara otomatis oleh BioScan pada {{date}}.",
+    "coverNote": "Gambar sampul: distribusi spasial {{count}} rekaman dari lapisan {{title}}{{period}}.",
+    "period": ", dari {{start}} hingga {{end}}"
+  },
+  "layout": {
+    "contents": "Daftar Isi",
+    "tables": "Daftar Tabel",
+    "figures": "Daftar Gambar",
+    "table": "Tabel {{number}}: {{caption}}",
+    "figure": "Gambar {{number}}: {{caption}}",
+    "continued": "(lanjutan)"
+  },
+  "introduction": {
+    "title": "Pendahuluan",
+    "text": "Dokumen ini menghimpun data lapisan {{title}} yang disediakan oleh platform BioScan. Tujuannya adalah memberikan kepada pengguna gambaran terpadu mengenai rekaman yang dikueri, sumber yang menghasilkannya, serta keterbatasan yang perlu dipertimbangkan dalam menafsirkannya.",
+    "aboutTitle": "Tentang BioScan",
+    "aboutText": "BioScan adalah platform pemantauan lingkungan yang mengintegrasikan sumber data ilmiah publik tentang kebakaran, gempa bumi, keanekaragaman hayati, lautan, dan es, serta menyajikannya pada globe interaktif. Semua lapisan dinormalisasi dalam kontrak PontoGloboV1, sehingga sumber yang berbeda dapat dibandingkan berdasarkan bidang posisi, waktu, asal, dan tingkat keparahan yang sama.",
+    "sourceTitle": "Sumber Data",
+    "terminologyTitle": "Terminologi",
+    "recordTitle": "Rekaman",
+    "recordText": "Setiap baris dalam laporan ini adalah sebuah rekaman: observasi bergeoreferensi yang dihasilkan oleh sumber dan dinormalisasi oleh BioScan.",
+    "severityTitle": "Tingkat Keparahan",
+    "timeTitle": "Waktu",
+    "timeText": "Saat observasi dilakukan, dinyatakan dalam Waktu Universal Terkoordinasi (UTC). Jika sumber tidak mencantumkan tanggal, bidang ini dibiarkan kosong.",
+    "coordinatesTitle": "Koordinat",
+    "coordinatesText": "Lintang dan bujur dalam derajat desimal, pada datum WGS 84."
+  },
+  "query": {
+    "title": "Parameter Kueri",
+    "text": "Rekaman diperoleh dari endpoint {{endpoint}} API BioScan pada {{date}}. Tabel berikut merangkum parameter yang diterapkan pada kueri.",
+    "parameter": "Parameter",
+    "value": "Nilai",
+    "layer": "Lapisan",
+    "endpoint": "Endpoint",
+    "included": "Rekaman yang disertakan",
+    "totalMatching": "Total yang sesuai di sumber",
+    "generatedAt": "Dibuat pada",
+    "caption": "Parameter yang diterapkan pada kueri.",
+    "labels": {
+      "limit": "Batas jumlah rekaman",
+      "offset": "Pergeseran (offset)",
+      "source": "Sensor / sumber",
+      "startDate": "Tanggal mulai",
+      "endDate": "Tanggal akhir",
+      "category": "Kategori IUCN",
+      "minLatitude": "Lintang minimum",
+      "maxLatitude": "Lintang maksimum",
+      "minLongitude": "Bujur minimum",
+      "maxLongitude": "Bujur maksimum",
+      "minlatitude": "Lintang minimum",
+      "maxlatitude": "Lintang maksimum",
+      "minlongitude": "Bujur minimum",
+      "maxlongitude": "Bujur maksimum",
+      "starttime": "Mulai",
+      "endtime": "Selesai",
+      "minmagnitude": "Magnitudo minimum",
+      "maxmagnitude": "Magnitudo maksimum",
+      "layer": "Lapisan GLIMS",
+      "bbox": "Batas geografis (bbox)",
+      "dataset": "Kumpulan data EPA",
+      "layerId": "Lapisan ArcGIS",
+      "where": "Filter ArcGIS (where)"
+    }
+  },
+  "statistics": {
+    "title": "Ringkasan Statistik",
+    "overviewTitle": "Gambaran Umum",
+    "indicator": "Indikator",
+    "value": "Nilai",
+    "inReport": "Rekaman dalam laporan",
+    "totalMatching": "Total yang sesuai di sumber",
+    "first": "Rekaman pertama (UTC)",
+    "last": "Rekaman terakhir (UTC)",
+    "latitude": "Lintang (min. / maks.)",
+    "longitude": "Bujur (min. / maks.)",
+    "origins": "Asal",
+    "overviewCaption": "Indikator umum dari rekaman yang disertakan.",
+    "severityTitle": "Distribusi menurut Tingkat Keparahan",
+    "class": "Kelas",
+    "records": "Rekaman",
+    "severityCaption": "Rekaman per kelas tingkat keparahan.",
+    "unclassified": "Tanpa klasifikasi",
+    "others": "Lainnya",
+    "spatialTitle": "Distribusi Spasial",
+    "spatialText": "Gambar berikut menampilkan posisi setiap rekaman dalam proyeksi ekuirektangular (Plate Carrée), dengan garis acuan setiap 30 derajat. Selanjutnya, rekaman dikelompokkan menurut zona lintang.",
+    "spatialCaption": "Distribusi spasial rekaman lapisan {{title}}.",
+    "latitudeBand": "Zona lintang",
+    "latitudeCaption": "Rekaman per zona lintang.",
+    "bands": ["60° LU hingga 90° LU", "30° LU hingga 60° LU", "0° hingga 30° LU", "0° hingga 30° LS", "30° LS hingga 60° LS", "60° LS hingga 90° LS"],
+    "temporalTitle": "Distribusi Temporal",
+    "temporalEmpty": "Sumber tidak mencantumkan tanggal untuk rekaman yang disertakan dalam laporan ini.",
+    "temporalTextDay": "Jumlah rekaman per hari, dari periode terbaru hingga terlama.",
+    "temporalTextMonth": "Jumlah rekaman per bulan, dari periode terbaru hingga terlama.",
+    "temporalOmitted": "Sebanyak {{count}} rekaman dari periode yang lebih lama digabungkan pada baris terakhir.",
+    "period": "Periode (UTC)",
+    "previousPeriods": "Periode sebelumnya",
+    "temporalCaptionDay": "Rekaman per hari.",
+    "temporalCaptionMonth": "Rekaman per bulan."
+  },
+  "records": {
+    "title": "Rekaman",
+    "text": "Tabel berikut mencantumkan {{count}} rekaman yang disertakan dalam laporan ini, sesuai urutan yang dikembalikan oleh sumber. Koordinat dalam derajat desimal (WGS 84) dan waktu dalam UTC.",
+    "remaining": "Total yang sesuai di sumber adalah {{total}} rekaman; untuk memperoleh sisanya, buat laporan baru dengan pergeseran (offset) atau filter yang lebih ketat.",
+    "number": "No.",
+    "dateTime": "Tanggal/waktu (UTC)",
+    "latitude": "Lintang",
+    "longitude": "Bujur",
+    "severity": "Tingkat keparahan",
+    "identification": "Identifikasi",
+    "caption": "Rekaman yang disertakan dalam laporan."
+  },
+  "limitations": {
+    "title": "Keterbatasan yang Diketahui"
+  },
+  "faq": {
+    "title": "Pertanyaan yang Sering Diajukan",
+    "items": [
+      {
+        "question": "Bagaimana cara mengutip data ini?",
+        "answer": "Kutip sumber primer ({{source}}) sesuai dengan referensi pada Bagian 7 dan sebutkan BioScan sebagai platform akses, beserta tanggal pembuatan laporan ini."
+      },
+      {
+        "question": "Apakah laporan diperbarui secara otomatis?",
+        "answer": "Tidak. Laporan ini merupakan potret data pada saat pembuatannya. Untuk memperoleh versi terbaru, buat laporan baru melalui platform."
+      },
+      {
+        "question": "Bagaimana cara memperoleh data dalam format terbuka?",
+        "answer": "Kumpulan data yang sama dapat dikueri dalam format JSON melalui endpoint {{endpoint}} API BioScan, dengan parameter yang tercantum pada Bagian 2."
+      }
+    ]
+  },
+  "references": {
+    "title": "Referensi"
+  },
+  "sites": {
+    "title": "Situs Terkait"
+  },
+  "appendix": {
+    "label": "Lampiran A",
+    "title": "Kamus Bidang",
+    "text": "Bidang yang umum untuk semua lapisan dalam kontrak PontoGloboV1 dan bidang khusus sumber, yang tersedia pada objek detalhes setiap rekaman di API.",
+    "field": "Bidang",
+    "description": "Deskripsi",
+    "contractCaption": "Bidang kontrak PontoGloboV1.",
+    "sourceCaption": "Bidang khusus sumber {{source}}.",
+    "contract": {
+      "lat": "Lintang dalam derajat desimal (WGS 84), bernilai positif di belahan bumi utara.",
+      "lon": "Bujur dalam derajat desimal (WGS 84), bernilai positif di sebelah timur Greenwich.",
+      "tipo": "Pengenal logis lapisan tempat rekaman berada.",
+      "momento": "Tanggal dan waktu observasi dalam ISO 8601 (UTC); kosong jika sumber tidak mencantumkannya.",
+      "origem": "Nama sumber data yang menghasilkan rekaman.",
+      "idFonte": "Pengenal tetap rekaman di sumber asalnya.",
+      "severidade": "Skala tekstual atau numerik yang khas untuk setiap lapisan (lihat Bagian 3.2).",
+      "titulo": "Label rekaman yang mudah dibaca, jika tersedia."
+    }
+  },
+  "layers": {
+    "incendio": {
+      "title": "Titik Panas Aktif (NASA FIRMS)",
+      "description": [
+        "Fire Information for Resource Management System (FIRMS) mendistribusikan, dalam waktu hampir nyata, deteksi api aktif dari sensor MODIS (satelit Terra dan Aqua, resolusi 1 km) dan VIIRS (satelit S-NPP, NOAA-20, dan NOAA-21, resolusi 375 m).",
+        "Setiap rekaman merupakan titik pusat piksel tempat algoritme deteksi mengidentifikasi anomali termal pada saat satelit melintas. BioScan menyinkronkan data ini secara berkala dan menyimpannya di MongoDB, tempat laporan ini diekstraksi."
+      ],
+      "severity": "Tingkat kepercayaan deteksi. Produk VIIRS menggunakan kelas l (rendah), n (nominal), dan h (tinggi); produk MODIS menggunakan nilai 0 hingga 100%, yang di sini dikelompokkan menjadi rendah (di bawah 30), nominal (30 hingga 79), dan tinggi (mulai 80). Jika tingkat kepercayaan tidak tersedia, digunakan daya radiatif api (FRP).",
+      "severityLabels": {
+        "l": "Rendah (l)",
+        "n": "Nominal (n)",
+        "h": "Tinggi (h)",
+        "low": "Rendah",
+        "nominal": "Nominal",
+        "high": "Tinggi"
+      },
+      "severityBands": ["Rendah (0 hingga 29%)", "Nominal (30 hingga 79%)", "Tinggi (80 hingga 100%)"],
+      "acronyms": {
+        "FIRMS": "Fire Information for Resource Management System",
+        "FRP": "Fire Radiative Power (daya radiatif api, MW)",
+        "LANCE": "Land, Atmosphere Near real-time Capability for EOS",
+        "MODIS": "Moderate Resolution Imaging Spectroradiometer",
+        "NOAA": "National Oceanic and Atmospheric Administration",
+        "S-NPP": "Suomi National Polar-orbiting Partnership",
+        "UTC": "Waktu Universal Terkoordinasi",
+        "VIIRS": "Visible Infrared Imaging Radiometer Suite",
+        "WGS 84": "World Geodetic System 1984"
+      },
+      "limitations": [
+        {
+          "title": "Titik panas tidak sama dengan kebakaran",
+          "text": "Satu kebakaran dapat menghasilkan beberapa deteksi pada piksel yang berdekatan dan pada lintasan berturut-turut, sedangkan api kecil atau berdurasi singkat mungkin tidak terdeteksi. Jumlah titik panas tidak boleh dibaca sebagai jumlah kebakaran maupun luas area terbakar."
+        },
+        {
+          "title": "Awan, asap, dan tajuk",
+          "text": "Tutupan awan, asap tebal, dan tajuk pohon yang rapat dapat menghalangi deteksi. Tidak adanya titik panas di suatu wilayah tidak menjamin tidak adanya api."
+        },
+        {
+          "title": "Positif palsu",
+          "text": "Fasilitas industri, pembakaran gas suar, dan permukaan yang sangat panas dapat diklasifikasikan sebagai api aktif, terutama pada deteksi dengan tingkat kepercayaan rendah."
+        },
+        {
+          "title": "Posisi rekaman",
+          "text": "Koordinat menunjukkan titik pusat piksel (375 m pada VIIRS, 1 km pada MODIS) dan bukan posisi tepat garis depan api."
+        }
+      ],
+      "sites": [
+        "Portal resmi dengan peta, unduhan, dan dokumentasi produk api aktif.",
+        "Deskripsi produk api aktif MODIS dan VIIRS beserta atributnya."
+      ],
+      "details": {
+        "confidence": "Tingkat kepercayaan deteksi (VIIRS: l, n, h; MODIS: 0 hingga 100).",
+        "frp": "Daya radiatif api, dalam megawatt.",
+        "daynight": "Waktu lintasan: D (siang) atau N (malam).",
+        "satellite": "Satelit yang melakukan deteksi.",
+        "acq_date": "Tanggal akuisisi (YYYY-MM-DD, UTC).",
+        "acq_time": "Waktu akuisisi (HHMM, UTC)."
+      }
+    },
+    "sismo": {
+      "title": "Peristiwa Seismik (USGS)",
+      "description": [
+        "Peristiwa seismik dikueri sesuai permintaan dari katalog ComCat, yang dikelola oleh Advanced National Seismic System (ANSS) dari Survei Geologi Amerika Serikat (USGS), melalui layanan FDSN Event Web Service.",
+        "Setiap rekaman merupakan perkiraan episentrum suatu peristiwa, disertai magnitudo, kedalaman hiposentrum, dan status peninjauan."
+      ],
+      "severity": "Magnitudo peristiwa. Skalanya bergantung pada bidang magType (misalnya Mw, ml, mb, atau md) dan telah dikelompokkan ke dalam kelas intensitas yang lazim.",
+      "severityBands": [
+        "Mikro (di bawah 2,0)",
+        "Minor (2,0 hingga 3,9)",
+        "Sedang (4,0 hingga 5,9)",
+        "Kuat (6,0 hingga 6,9)",
+        "Besar (mulai 7,0)"
+      ],
+      "acronyms": {
+        "ANSS": "Advanced National Seismic System",
+        "ComCat": "ANSS Comprehensive Earthquake Catalog",
+        "FDSN": "International Federation of Digital Seismograph Networks",
+        "Mw": "Magnitudo momen",
+        "USGS": "United States Geological Survey",
+        "UTC": "Waktu Universal Terkoordinasi",
+        "WGS 84": "World Geodetic System 1984"
+      },
+      "limitations": [
+        {
+          "title": "Data awal",
+          "text": "Peristiwa terbaru memiliki magnitudo dan lokasi otomatis (status automatic), yang dapat ditinjau ulang oleh analis dalam beberapa jam atau hari berikutnya."
+        },
+        {
+          "title": "Kelengkapan katalog",
+          "text": "Kemampuan deteksi bervariasi antarwilayah. Peristiwa bermagnitudo kecil tercatat lebih lengkap di wilayah yang memiliki jaringan seismograf yang rapat."
+        },
+        {
+          "title": "Rentang waktu yang dikueri",
+          "text": "Tanpa filter tanggal, layanan mengembalikan peristiwa terbaru yang diurutkan berdasarkan waktu, dibatasi pada jumlah rekaman yang diminta."
+        }
+      ],
+      "sites": [
+        "Peta, umpan waktu nyata, dan halaman untuk setiap peristiwa.",
+        "Deskripsi bidang, jenis magnitudo, dan status peninjauan."
+      ],
+      "details": {
+        "depthKm": "Kedalaman hiposentrum, dalam kilometer.",
+        "magType": "Jenis magnitudo yang dilaporkan oleh jaringan.",
+        "status": "Status peninjauan: automatic atau reviewed.",
+        "tsunami": "Indikator peringatan tsunami (1 = ya).",
+        "url": "Halaman peristiwa di portal USGS."
+      }
+    },
+    "ameacada_gbif": {
+      "title": "Kejadian Spesies Terancam (GBIF)",
+      "description": [
+        "Global Biodiversity Information Facility (GBIF) menghimpun rekaman kejadian spesies yang dipublikasikan oleh museum, herbarium, program pemantauan, dan sains warga di seluruh dunia.",
+        "BioScan menyinkronkan setiap minggu kejadian bergeoreferensi dari spesies yang tergolong dalam kategori terancam Daftar Merah IUCN dan menyimpannya di MongoDB, tempat laporan ini diekstraksi."
+      ],
+      "severity": "Kategori Daftar Merah IUCN yang dikaitkan dengan spesies dalam indeks GBIF: EX (punah), EW (punah di alam liar), CR (kritis), EN (genting), VU (rentan), NT (hampir terancam), LC (risiko rendah), dan DD (kurang data).",
+      "severityLabels": {
+        "EX": "EX - Punah",
+        "EW": "EW - Punah di alam liar",
+        "CR": "CR - Kritis",
+        "EN": "EN - Genting",
+        "VU": "VU - Rentan",
+        "NT": "NT - Hampir terancam",
+        "LC": "LC - Risiko rendah",
+        "DD": "DD - Kurang data"
+      },
+      "acronyms": {
+        "CR": "Kritis",
+        "EN": "Genting",
+        "GBIF": "Global Biodiversity Information Facility",
+        "IUCN": "International Union for Conservation of Nature",
+        "VU": "Rentan",
+        "WGS 84": "World Geodetic System 1984"
+      },
+      "limitations": [
+        {
+          "title": "Bias pengambilan sampel",
+          "text": "Wilayah dan kelompok taksonomi yang lebih banyak diteliti memiliki lebih banyak rekaman. Kepadatan titik mencerminkan upaya pengumpulan, tidak selalu kelimpahan spesies."
+        },
+        {
+          "title": "Koordinat yang digeneralisasi",
+          "text": "Penerbit data dapat menggeneralisasi atau menghilangkan koordinat spesies sensitif untuk melindunginya, sehingga mengurangi ketelitian spasial rekaman tersebut."
+        },
+        {
+          "title": "Kategori global",
+          "text": "Kategori IUCN mengacu pada status konservasi global spesies, bukan pada kondisi populasi lokal yang diwakili oleh setiap kejadian."
+        }
+      ],
+      "sites": [
+        "Portal data keanekaragaman hayati dengan pencarian, unduhan, dan sitasi.",
+        "Penilaian resmi status konservasi spesies."
+      ],
+      "details": {
+        "iucnRedListCategory": "Kategori Daftar Merah IUCN.",
+        "country": "Kode negara lokasi kejadian (ISO 3166-1 alpha-2).",
+        "taxonKey": "Pengenal takson dalam backbone GBIF."
+      }
+    },
+    "lixo_marinho": {
+      "title": "Pengamatan Sampah Laut (EPA Wilayah 9)",
+      "description": [
+        "Wilayah 9 Badan Perlindungan Lingkungan Amerika Serikat (EPA) memublikasikan survei sampah laut untuk pesisir Pasifik (California, Hawaii, dan wilayah terkait) melalui layanan ArcGIS REST.",
+        "Data dikueri sesuai permintaan oleh BioScan, dan setiap rekaman merupakan titik pengamatan atau pengambilan sampel sampah."
+      ],
+      "severity": "Kategori atau jenis sampah yang dilaporkan oleh survei (bidang Debris_Cat atau Debris_Type).",
+      "acronyms": {
+        "ArcGIS": "Platform informasi geografis dari Esri",
+        "EPA": "United States Environmental Protection Agency",
+        "GeoJSON": "Format terbuka data geografis berbasis JSON",
+        "REST": "Representational State Transfer"
+      },
+      "limitations": [
+        {
+          "title": "Cakupan regional",
+          "text": "Data hanya mencakup wilayah kerja EPA Wilayah 9 dan tidak mewakili distribusi global sampah laut."
+        },
+        {
+          "title": "Upaya lapangan",
+          "text": "Rekaman bergantung pada kampanye survei. Tidak adanya titik menunjukkan tidak adanya pengambilan sampel, bukan tidak adanya sampah."
+        }
+      ],
+      "sites": [
+        "Layanan peta dengan survei yang telah dipublikasikan.",
+        "Program EPA untuk pengurangan sampah di lingkungan perairan."
+      ],
+      "details": {
+        "dataset": "Layanan ArcGIS asal rekaman.",
+        "Debris_Cat": "Kategori sampah.",
+        "Debris_Type": "Jenis sampah.",
+        "Descriptio": "Deskripsi tekstual pengamatan.",
+        "Date": "Tanggal survei."
+      }
+    },
+    "geleira": {
+      "title": "Inventaris Gletser (GLIMS)",
+      "description": [
+        "Global Land Ice Measurements from Space (GLIMS) mengelola inventaris global garis batas gletser yang diturunkan dari citra satelit dan survei lapangan, yang di-hosting oleh National Snow and Ice Data Center (NSIDC).",
+        "BioScan mengueri garis batas sesuai permintaan dan merepresentasikan setiap gletser dengan perkiraan sentroid garis batas luarnya."
+      ],
+      "severity": "Tidak berlaku: rekaman gletser tidak memiliki skala tingkat keparahan.",
+      "acronyms": {
+        "EPSG:4326": "Sistem referensi geografis WGS 84",
+        "GLIMS": "Global Land Ice Measurements from Space",
+        "NSIDC": "National Snow and Ice Data Center",
+        "WMS": "Web Map Service"
+      },
+      "limitations": [
+        {
+          "title": "Sentroid perkiraan",
+          "text": "Posisi setiap gletser adalah rata-rata simpul cincin luar garis batas, sehingga titik dapat bergeser pada gletser yang bentuknya tidak beraturan."
+        },
+        {
+          "title": "Tanggal yang heterogen",
+          "text": "Garis batas didigitalkan dari citra dengan tanggal yang berbeda-beda (bidang src_date) dan mungkin tidak mencerminkan penyusutan gletser terkini."
+        },
+        {
+          "title": "Volume yang dikueri",
+          "text": "Kueri dibatasi oleh batas geografis dan jumlah fitur yang diminta, sehingga tidak selalu mencakup seluruh inventaris."
+        }
+      ],
+      "sites": [
+        "Portal inventaris, dengan penampil dan unduhan.",
+        "Halaman kumpulan data di NSIDC, dengan dokumentasi dan sitasi."
+      ],
+      "details": {
+        "glac_id": "Pengenal gletser di GLIMS.",
+        "glac_name": "Nama gletser, jika ada.",
+        "area": "Luas yang tercantum dalam inventaris, dalam km².",
+        "status": "Status rekaman di basis data GLIMS.",
+        "src_date": "Tanggal citra atau survei asal."
+      }
+    }
+  }
+}

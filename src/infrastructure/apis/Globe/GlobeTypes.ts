@@ -16,6 +16,8 @@ export const GLOBE_LAYER_IDS = [
 
 export type GlobeLayerId = (typeof GLOBE_LAYER_IDS)[number];
 
+export type GlobeQuery = Record<string, unknown>;
+
 /** Um ponto no globo (campos em português). */
 export interface PontoGloboV1 {
   lat: number;

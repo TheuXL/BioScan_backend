@@ -1,0 +1,418 @@
+{
+  "brand": {
+    "tagline": "グローバル環境モニタリングプラットフォーム"
+  },
+  "meta": {
+    "subject": "{{title}} レイヤーのデータレポート",
+    "keyword": "レポート"
+  },
+  "cover": {
+    "title": "BioScan データレポート：{{title}}",
+    "version": "バージョン {{version}}",
+    "platform": "{{name}} プラットフォーム",
+    "source": "データソース：{{source}}"
+  },
+  "frontMatter": {
+    "technicalInfo": "技術情報",
+    "topic": "トピック",
+    "reference": "参照",
+    "primarySource": "一次ソース",
+    "sourcePortal": "ソースポータル",
+    "endpoint": "BioScan エンドポイント",
+    "pdfReport": "PDF レポート",
+    "acronyms": "略語・頭字語",
+    "acronym": "略語",
+    "meaning": "意味",
+    "history": "文書履歴",
+    "revision": "改訂",
+    "date": "日付",
+    "description": "説明",
+    "historyEntry": "本レポートは {{date}} に BioScan によって自動生成されました。",
+    "coverNote": "表紙画像：{{title}} レイヤーの {{count}} 件のレコードの空間分布{{period}}。",
+    "period": "（{{start}}～{{end}}）"
+  },
+  "layout": {
+    "contents": "目次",
+    "tables": "表一覧",
+    "figures": "図一覧",
+    "table": "表 {{number}}：{{caption}}",
+    "figure": "図 {{number}}：{{caption}}",
+    "continued": "（続き）"
+  },
+  "introduction": {
+    "title": "はじめに",
+    "text": "本文書は、BioScan プラットフォームが提供する {{title}} レイヤーのデータをまとめたものです。照会したレコード、それらを作成したデータソース、および解釈にあたって考慮すべき制約について、利用者に統合的な概要を提供することを目的としています。",
+    "aboutTitle": "BioScan について",
+    "aboutText": "BioScan は、火災、地震、生物多様性、海洋、氷に関する公開科学データソースを統合し、インタラクティブな地球儀上に表示する環境モニタリングプラットフォームです。すべてのレイヤーは PontoGloboV1 コントラクトに正規化されており、位置、時刻、出典、深刻度の共通フィールドに基づいて異なるソースを比較できます。",
+    "sourceTitle": "データソース",
+    "terminologyTitle": "用語",
+    "recordTitle": "レコード",
+    "recordText": "本レポートの各行は 1 件のレコードであり、データソースによって作成され BioScan によって正規化された、地理参照付きの観測を表します。",
+    "severityTitle": "深刻度",
+    "timeTitle": "時刻",
+    "timeText": "観測の時点で、協定世界時（UTC）で表します。ソースが日付を提供しない場合、このフィールドは空になります。",
+    "coordinatesTitle": "座標",
+    "coordinatesText": "10 進度で表した緯度および経度（測地系 WGS 84）。"
+  },
+  "query": {
+    "title": "クエリパラメータ",
+    "text": "レコードは {{date}} に BioScan API の {{endpoint}} エンドポイントから取得しました。下表に、クエリに適用したパラメータをまとめます。",
+    "parameter": "パラメータ",
+    "value": "値",
+    "layer": "レイヤー",
+    "endpoint": "エンドポイント",
+    "included": "収録レコード数",
+    "totalMatching": "ソース内の該当総数",
+    "generatedAt": "生成日時",
+    "caption": "クエリに適用したパラメータ。",
+    "labels": {
+      "limit": "レコード上限",
+      "offset": "オフセット（offset）",
+      "source": "センサー / ソース",
+      "startDate": "開始日",
+      "endDate": "終了日",
+      "category": "IUCN カテゴリー",
+      "minLatitude": "最小緯度",
+      "maxLatitude": "最大緯度",
+      "minLongitude": "最小経度",
+      "maxLongitude": "最大経度",
+      "minlatitude": "最小緯度",
+      "maxlatitude": "最大緯度",
+      "minlongitude": "最小経度",
+      "maxlongitude": "最大経度",
+      "starttime": "開始",
+      "endtime": "終了",
+      "minmagnitude": "最小マグニチュード",
+      "maxmagnitude": "最大マグニチュード",
+      "layer": "GLIMS レイヤー",
+      "bbox": "地理的範囲（bbox）",
+      "dataset": "EPA データセット",
+      "layerId": "ArcGIS レイヤー",
+      "where": "ArcGIS フィルター（where）"
+    }
+  },
+  "statistics": {
+    "title": "統計概要",
+    "overviewTitle": "概要",
+    "indicator": "指標",
+    "value": "値",
+    "inReport": "レポート内のレコード数",
+    "totalMatching": "ソース内の該当総数",
+    "first": "最初のレコード（UTC）",
+    "last": "最後のレコード（UTC）",
+    "latitude": "緯度（最小 / 最大）",
+    "longitude": "経度（最小 / 最大）",
+    "origins": "出典",
+    "overviewCaption": "収録レコードの全体指標。",
+    "severityTitle": "深刻度別の分布",
+    "class": "区分",
+    "records": "レコード数",
+    "severityCaption": "深刻度区分別のレコード数。",
+    "unclassified": "未分類",
+    "others": "その他",
+    "spatialTitle": "空間分布",
+    "spatialText": "下図は、各レコードの位置を正距円筒図法（Plate Carrée）で示したもので、30 度ごとに参照線を引いています。続いて、レコードを緯度帯ごとに集計します。",
+    "spatialCaption": "{{title}} レイヤーのレコードの空間分布。",
+    "latitudeBand": "緯度帯",
+    "latitudeCaption": "緯度帯別のレコード数。",
+    "bands": ["北緯 60°～北緯 90°", "北緯 30°～北緯 60°", "0°～北緯 30°", "0°～南緯 30°", "南緯 30°～南緯 60°", "南緯 60°～南緯 90°"],
+    "temporalTitle": "時間分布",
+    "temporalEmpty": "本レポートに収録されたレコードについて、ソースは日付を提供していません。",
+    "temporalTextDay": "日別のレコード数（新しい期間から古い期間の順）。",
+    "temporalTextMonth": "月別のレコード数（新しい期間から古い期間の順）。",
+    "temporalOmitted": "より古い期間の {{count}} 件のレコードは最終行に集約しています。",
+    "period": "期間（UTC）",
+    "previousPeriods": "それ以前の期間",
+    "temporalCaptionDay": "日別のレコード数。",
+    "temporalCaptionMonth": "月別のレコード数。"
+  },
+  "records": {
+    "title": "レコード",
+    "text": "下表は、本レポートに収録された {{count}} 件のレコードを、ソースが返した順に一覧にしたものです。座標は 10 進度（WGS 84）、時刻は UTC で表します。",
+    "remaining": "ソース内の該当総数は {{total}} 件です。残りのレコードを取得するには、オフセット（offset）を指定するか、より厳しいフィルターを用いて新しいレポートを生成してください。",
+    "number": "番号",
+    "dateTime": "日時（UTC）",
+    "latitude": "緯度",
+    "longitude": "経度",
+    "severity": "深刻度",
+    "identification": "識別情報",
+    "caption": "レポートに収録されたレコード。"
+  },
+  "limitations": {
+    "title": "既知の制約"
+  },
+  "faq": {
+    "title": "よくある質問",
+    "items": [
+      {
+        "question": "このデータはどのように引用すればよいですか？",
+        "answer": "第 7 節の参考文献に従って一次ソース（{{source}}）を引用し、アクセス用プラットフォームとして BioScan を、本レポートの生成日とあわせて記載してください。"
+      },
+      {
+        "question": "レポートは自動的に更新されますか？",
+        "answer": "いいえ。レポートは生成時点のデータのスナップショットです。最新版を入手するには、プラットフォームから新しいレポートを生成してください。"
+      },
+      {
+        "question": "オープンな形式でデータを入手するにはどうすればよいですか？",
+        "answer": "同じデータセットは、第 2 節に記載したパラメータを用いて、BioScan API の {{endpoint}} エンドポイントから JSON 形式で照会できます。"
+      }
+    ]
+  },
+  "references": {
+    "title": "参考文献"
+  },
+  "sites": {
+    "title": "関連サイト"
+  },
+  "appendix": {
+    "label": "付録 A",
+    "title": "フィールド辞書",
+    "text": "PontoGloboV1 コントラクトのすべてのレイヤーに共通するフィールドと、ソース固有のフィールド（API の各レコードの detalhes オブジェクトで参照可能）です。",
+    "field": "フィールド",
+    "description": "説明",
+    "contractCaption": "PontoGloboV1 コントラクトのフィールド。",
+    "sourceCaption": "{{source}} ソース固有のフィールド。",
+    "contract": {
+      "lat": "10 進度で表した緯度（WGS 84）。北半球で正。",
+      "lon": "10 進度で表した経度（WGS 84）。グリニッジより東で正。",
+      "tipo": "レコードが属するレイヤーの論理識別子。",
+      "momento": "観測日時（ISO 8601、UTC）。ソースが提供しない場合は空。",
+      "origem": "レコードを作成したデータソースの名称。",
+      "idFonte": "元のソースにおけるレコードの固定識別子。",
+      "severidade": "各レイヤー固有のテキストまたは数値の尺度（第 3.2 節を参照）。",
+      "titulo": "レコードの可読ラベル（利用可能な場合）。"
+    }
+  },
+  "layers": {
+    "incendio": {
+      "title": "アクティブな火災ホットスポット（NASA FIRMS）",
+      "description": [
+        "Fire Information for Resource Management System（FIRMS）は、MODIS センサー（Terra・Aqua 衛星、解像度 1 km）および VIIRS センサー（S-NPP・NOAA-20・NOAA-21 衛星、解像度 375 m）によるアクティブファイア検出をほぼリアルタイムで配信しています。",
+        "各レコードは、衛星通過時に検出アルゴリズムが熱異常を識別したピクセルの中心に対応します。BioScan はこれらのデータを定期的に同期して MongoDB に保存しており、本レポートはそこから抽出されました。"
+      ],
+      "severity": "検出の信頼度。VIIRS プロダクトは l（低）、n（標準）、h（高）の区分を用い、MODIS プロダクトは 0～100% の値を用います。MODIS の値は、ここでは低（30 未満）、標準（30～79）、高（80 以上）に区分しています。信頼度がない場合は、火災放射強度（FRP）を用います。",
+      "severityLabels": {
+        "l": "低 (l)",
+        "n": "標準 (n)",
+        "h": "高 (h)",
+        "low": "低",
+        "nominal": "標準",
+        "high": "高"
+      },
+      "severityBands": ["低（0～29%）", "標準（30～79%）", "高（80～100%）"],
+      "acronyms": {
+        "FIRMS": "Fire Information for Resource Management System",
+        "FRP": "Fire Radiative Power（火災放射強度、MW）",
+        "LANCE": "Land, Atmosphere Near real-time Capability for EOS",
+        "MODIS": "Moderate Resolution Imaging Spectroradiometer",
+        "NOAA": "National Oceanic and Atmospheric Administration",
+        "S-NPP": "Suomi National Polar-orbiting Partnership",
+        "UTC": "協定世界時",
+        "VIIRS": "Visible Infrared Imaging Radiometer Suite",
+        "WGS 84": "World Geodetic System 1984"
+      },
+      "limitations": [
+        {
+          "title": "ホットスポットは火災と同義ではない",
+          "text": "1 つの火災が隣接するピクセルや連続する衛星通過で複数回検出されることがある一方、小規模または短時間の火災は検出されない場合があります。ホットスポット数を火災の件数や焼失面積として解釈すべきではありません。"
+        },
+        {
+          "title": "雲、煙、樹冠",
+          "text": "雲、濃い煙、閉鎖した樹冠により検出が妨げられることがあります。ある地域にホットスポットがないことは、火災がないことを保証するものではありません。"
+        },
+        {
+          "title": "誤検出",
+          "text": "産業施設、ガスフレア、高温の地表面がアクティブファイアとして分類されることがあり、特に低信頼度の検出で顕著です。"
+        },
+        {
+          "title": "レコードの位置",
+          "text": "座標はピクセルの中心（VIIRS は 375 m、MODIS は 1 km）を示し、火線の正確な位置を示すものではありません。"
+        }
+      ],
+      "sites": [
+        "アクティブファイアプロダクトの地図、ダウンロード、ドキュメントを提供する公式ポータル。",
+        "MODIS および VIIRS のアクティブファイアプロダクトとその属性の説明。"
+      ],
+      "details": {
+        "confidence": "検出の信頼度（VIIRS：l、n、h、MODIS：0～100）。",
+        "frp": "火災放射強度（メガワット）。",
+        "daynight": "通過時間帯：D（昼）または N（夜）。",
+        "satellite": "検出を行った衛星。",
+        "acq_date": "取得日（YYYY-MM-DD、UTC）。",
+        "acq_time": "取得時刻（HHMM、UTC）。"
+      }
+    },
+    "sismo": {
+      "title": "地震イベント（USGS）",
+      "description": [
+        "地震イベントは、米国地質調査所（USGS）の Advanced National Seismic System（ANSS）が管理する ComCat カタログから、FDSN Event Web Service を通じてオンデマンドで照会されます。",
+        "各レコードはイベントの推定震央に対応し、マグニチュード、震源の深さ、レビュー状態が付随します。"
+      ],
+      "severity": "イベントのマグニチュード。尺度は magType フィールド（例：Mw、ml、mb、md）に依存し、一般的な規模区分にまとめています。",
+      "severityBands": [
+        "微小（2.0 未満）",
+        "小規模（2.0～3.9）",
+        "中規模（4.0～5.9）",
+        "強（6.0～6.9）",
+        "大規模（7.0 以上）"
+      ],
+      "acronyms": {
+        "ANSS": "Advanced National Seismic System",
+        "ComCat": "ANSS Comprehensive Earthquake Catalog",
+        "FDSN": "International Federation of Digital Seismograph Networks",
+        "Mw": "モーメントマグニチュード",
+        "USGS": "United States Geological Survey",
+        "UTC": "協定世界時",
+        "WGS 84": "World Geodetic System 1984"
+      },
+      "limitations": [
+        {
+          "title": "暫定データ",
+          "text": "最近のイベントのマグニチュードと位置は自動決定（status automatic）であり、その後数時間から数日のうちに解析担当者によって改訂される場合があります。"
+        },
+        {
+          "title": "カタログの完全性",
+          "text": "検出能力は地域によって異なります。小規模なイベントは、地震観測網が密な地域ほど網羅的に記録されます。"
+        },
+        {
+          "title": "照会期間",
+          "text": "日付フィルターを指定しない場合、サービスは時刻順に並べた最新のイベントを、要求したレコード数を上限として返します。"
+        }
+      ],
+      "sites": [
+        "地図、リアルタイムフィード、各イベントのページ。",
+        "フィールド、マグニチュードの種類、レビュー状態の説明。"
+      ],
+      "details": {
+        "depthKm": "震源の深さ（km）。",
+        "magType": "観測網が報告したマグニチュードの種類。",
+        "status": "レビュー状態：automatic または reviewed。",
+        "tsunami": "津波警報の有無を示すフラグ（1 = あり）。",
+        "url": "USGS ポータル上のイベントページ。"
+      }
+    },
+    "ameacada_gbif": {
+      "title": "絶滅危惧種の出現記録（GBIF）",
+      "description": [
+        "Global Biodiversity Information Facility（GBIF）は、世界中の博物館、植物標本館、モニタリングプログラム、市民科学によって公開された種の出現記録を集約しています。",
+        "BioScan は、IUCN レッドリストの絶滅危惧カテゴリーに分類された種の地理参照付き出現記録を毎週同期して MongoDB に保存しており、本レポートはそこから抽出されました。"
+      ],
+      "severity": "GBIF のインデックスで種に関連付けられた IUCN レッドリストカテゴリー：EX（絶滅）、EW（野生絶滅）、CR（深刻な危機）、EN（危機）、VU（危急）、NT（準絶滅危惧）、LC（低懸念）、DD（データ不足）。",
+      "severityLabels": {
+        "EX": "EX - 絶滅",
+        "EW": "EW - 野生絶滅",
+        "CR": "CR - 深刻な危機",
+        "EN": "EN - 危機",
+        "VU": "VU - 危急",
+        "NT": "NT - 準絶滅危惧",
+        "LC": "LC - 低懸念",
+        "DD": "DD - データ不足"
+      },
+      "acronyms": {
+        "CR": "深刻な危機",
+        "EN": "危機",
+        "GBIF": "Global Biodiversity Information Facility",
+        "IUCN": "International Union for Conservation of Nature",
+        "VU": "危急",
+        "WGS 84": "World Geodetic System 1984"
+      },
+      "limitations": [
+        {
+          "title": "サンプリングの偏り",
+          "text": "研究が進んでいる地域や分類群ほど多くの記録が集中します。点の密度は採集努力量を反映するものであり、必ずしも種の個体数を示すものではありません。"
+        },
+        {
+          "title": "座標の汎化",
+          "text": "公開者は、保護のために希少種の座標を汎化または非公開とする場合があり、これらの記録の空間精度は低下します。"
+        },
+        {
+          "title": "全球的カテゴリー",
+          "text": "IUCN カテゴリーは種の全球的な保全状況を示すものであり、各出現記録が表す地域個体群の状況を示すものではありません。"
+        }
+      ],
+      "sites": [
+        "検索、ダウンロード、引用機能を備えた生物多様性データポータル。",
+        "種の保全状況に関する公式評価。"
+      ],
+      "details": {
+        "iucnRedListCategory": "IUCN レッドリストカテゴリー。",
+        "country": "出現記録の国コード（ISO 3166-1 alpha-2）。",
+        "taxonKey": "GBIF バックボーンにおける分類群の識別子。"
+      }
+    },
+    "lixo_marinho": {
+      "title": "海洋ごみの観測（EPA 第 9 地域）",
+      "description": [
+        "米国環境保護庁（EPA）第 9 地域は、太平洋沿岸（カリフォルニア州、ハワイ州および関連地域）の海洋ごみ調査を ArcGIS REST サービスで公開しています。",
+        "データは BioScan によってオンデマンドで照会され、各レコードはごみの観測地点またはサンプリング地点に対応します。"
+      ],
+      "severity": "調査で報告されたごみのカテゴリーまたは種類（Debris_Cat または Debris_Type フィールド）。",
+      "acronyms": {
+        "ArcGIS": "Esri の地理情報プラットフォーム",
+        "EPA": "United States Environmental Protection Agency",
+        "GeoJSON": "JSON に基づくオープンな地理データ形式",
+        "REST": "Representational State Transfer"
+      },
+      "limitations": [
+        {
+          "title": "対象地域",
+          "text": "データは EPA 第 9 地域の管轄区域のみを対象としており、海洋ごみの全球的な分布を表すものではありません。"
+        },
+        {
+          "title": "現地調査の努力量",
+          "text": "記録は調査キャンペーンに依存します。地点がないことはサンプリングが行われていないことを示し、ごみがないことを示すものではありません。"
+        }
+      ],
+      "sites": [
+        "公開された調査を含む地図サービス。",
+        "水域環境におけるごみ削減のための EPA のプログラム。"
+      ],
+      "details": {
+        "dataset": "レコードの取得元 ArcGIS サービス。",
+        "Debris_Cat": "ごみのカテゴリー。",
+        "Debris_Type": "ごみの種類。",
+        "Descriptio": "観測内容のテキスト記述。",
+        "Date": "調査日。"
+      }
+    },
+    "geleira": {
+      "title": "氷河インベントリ（GLIMS）",
+      "description": [
+        "Global Land Ice Measurements from Space（GLIMS）は、衛星画像および現地調査から得られた氷河輪郭の全球インベントリを維持しており、National Snow and Ice Data Center（NSIDC）がホストしています。",
+        "BioScan は輪郭をオンデマンドで照会し、各氷河を外側輪郭のおおよその重心で表します。"
+      ],
+      "severity": "該当なし：氷河のレコードには深刻度の尺度がありません。",
+      "acronyms": {
+        "EPSG:4326": "WGS 84 地理座標参照系",
+        "GLIMS": "Global Land Ice Measurements from Space",
+        "NSIDC": "National Snow and Ice Data Center",
+        "WMS": "Web Map Service"
+      },
+      "limitations": [
+        {
+          "title": "おおよその重心",
+          "text": "各氷河の位置は輪郭の外環の頂点の平均であり、形状が不規則な氷河では点がずれることがあります。"
+        },
+        {
+          "title": "日付の不統一",
+          "text": "輪郭は異なる日付の画像からデジタル化されており（src_date フィールド）、氷河の最近の後退を反映していない場合があります。"
+        },
+        {
+          "title": "照会量",
+          "text": "照会は地理的範囲と要求した地物数によって制限されるため、必ずしもインベントリ全体を網羅するものではありません。"
+        }
+      ],
+      "sites": [
+        "ビューアーとダウンロードを備えたインベントリのポータル。",
+        "NSIDC のデータセットページ（ドキュメントおよび引用情報を含む）。"
+      ],
+      "details": {
+        "glac_id": "GLIMS における氷河の識別子。",
+        "glac_name": "氷河の名称（存在する場合）。",
+        "area": "インベントリに記載された面積（km²）。",
+        "status": "GLIMS データベースにおけるレコードの状態。",
+        "src_date": "元の画像または調査の日付。"
+      }
+    }
+  }
+}

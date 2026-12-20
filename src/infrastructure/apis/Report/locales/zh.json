@@ -1,0 +1,418 @@
+{
+  "brand": {
+    "tagline": "全球环境监测平台"
+  },
+  "meta": {
+    "subject": "{{title}} 图层数据报告",
+    "keyword": "报告"
+  },
+  "cover": {
+    "title": "BioScan 数据报告：{{title}}",
+    "version": "版本 {{version}}",
+    "platform": "{{name}} 平台",
+    "source": "数据来源：{{source}}"
+  },
+  "frontMatter": {
+    "technicalInfo": "技术信息",
+    "topic": "主题",
+    "reference": "参考",
+    "primarySource": "主要来源",
+    "sourcePortal": "来源门户",
+    "endpoint": "BioScan 端点",
+    "pdfReport": "PDF 报告",
+    "acronyms": "缩略语",
+    "acronym": "缩写",
+    "meaning": "含义",
+    "history": "文档历史",
+    "revision": "修订",
+    "date": "日期",
+    "description": "说明",
+    "historyEntry": "本报告由 BioScan 于 {{date}} 自动生成。",
+    "coverNote": "封面图片：{{title}} 图层 {{count}} 条记录的空间分布{{period}}。",
+    "period": "，{{start}} 至 {{end}}"
+  },
+  "layout": {
+    "contents": "目录",
+    "tables": "表格目录",
+    "figures": "插图目录",
+    "table": "表 {{number}}：{{caption}}",
+    "figure": "图 {{number}}：{{caption}}",
+    "continued": "（续）"
+  },
+  "introduction": {
+    "title": "引言",
+    "text": "本文档汇集了 BioScan 平台提供的 {{title}} 图层数据，旨在为用户提供有关所查询记录、生成这些记录的数据来源以及解读时应考虑的局限性的综合概览。",
+    "aboutTitle": "关于 BioScan",
+    "aboutText": "BioScan 是一个环境监测平台，整合了有关火灾、地震、生物多样性、海洋和冰的公共科学数据来源，并在交互式地球仪上进行展示。所有图层均按照 PontoGloboV1 契约进行标准化，从而能够基于相同的位置、时间、来源和严重程度字段对不同来源进行比较。",
+    "sourceTitle": "数据来源",
+    "terminologyTitle": "术语",
+    "recordTitle": "记录",
+    "recordText": "本报告中的每一行均为一条记录：由数据来源生成并经 BioScan 标准化的地理参考观测。",
+    "severityTitle": "严重程度",
+    "timeTitle": "时间",
+    "timeText": "观测时刻，以协调世界时（UTC）表示。若来源未提供日期，则该字段为空。",
+    "coordinatesTitle": "坐标",
+    "coordinatesText": "以十进制度表示的纬度和经度，基准为 WGS 84。"
+  },
+  "query": {
+    "title": "查询参数",
+    "text": "记录于 {{date}} 从 BioScan API 的 {{endpoint}} 端点获取。下表汇总了查询所用的参数。",
+    "parameter": "参数",
+    "value": "值",
+    "layer": "图层",
+    "endpoint": "端点",
+    "included": "已收录记录",
+    "totalMatching": "来源中的匹配总数",
+    "generatedAt": "生成时间",
+    "caption": "查询所用参数。",
+    "labels": {
+      "limit": "记录数上限",
+      "offset": "偏移量（offset）",
+      "source": "传感器 / 来源",
+      "startDate": "起始日期",
+      "endDate": "结束日期",
+      "category": "IUCN 类别",
+      "minLatitude": "最小纬度",
+      "maxLatitude": "最大纬度",
+      "minLongitude": "最小经度",
+      "maxLongitude": "最大经度",
+      "minlatitude": "最小纬度",
+      "maxlatitude": "最大纬度",
+      "minlongitude": "最小经度",
+      "maxlongitude": "最大经度",
+      "starttime": "开始",
+      "endtime": "结束",
+      "minmagnitude": "最小震级",
+      "maxmagnitude": "最大震级",
+      "layer": "GLIMS 图层",
+      "bbox": "地理范围（bbox）",
+      "dataset": "EPA 数据集",
+      "layerId": "ArcGIS 图层",
+      "where": "ArcGIS 过滤条件（where）"
+    }
+  },
+  "statistics": {
+    "title": "统计摘要",
+    "overviewTitle": "概览",
+    "indicator": "指标",
+    "value": "值",
+    "inReport": "报告中的记录",
+    "totalMatching": "来源中的匹配总数",
+    "first": "首条记录（UTC）",
+    "last": "末条记录（UTC）",
+    "latitude": "纬度（最小 / 最大）",
+    "longitude": "经度（最小 / 最大）",
+    "origins": "来源",
+    "overviewCaption": "已收录记录的总体指标。",
+    "severityTitle": "按严重程度分布",
+    "class": "等级",
+    "records": "记录数",
+    "severityCaption": "按严重程度等级统计的记录数。",
+    "unclassified": "未分类",
+    "others": "其他",
+    "spatialTitle": "空间分布",
+    "spatialText": "下图以等距圆柱投影（Plate Carrée）显示每条记录的位置，并每隔 30 度绘制参考线。随后，按纬度带对记录进行分组。",
+    "spatialCaption": "{{title}} 图层记录的空间分布。",
+    "latitudeBand": "纬度带",
+    "latitudeCaption": "按纬度带统计的记录数。",
+    "bands": ["北纬 60° 至北纬 90°", "北纬 30° 至北纬 60°", "0° 至北纬 30°", "0° 至南纬 30°", "南纬 30° 至南纬 60°", "南纬 60° 至南纬 90°"],
+    "temporalTitle": "时间分布",
+    "temporalEmpty": "来源未提供本报告所收录记录的日期。",
+    "temporalTextDay": "按日统计的记录数，从最近的时段到最早的时段排列。",
+    "temporalTextMonth": "按月统计的记录数，从最近的时段到最早的时段排列。",
+    "temporalOmitted": "较早时段的 {{count}} 条记录已汇总至最后一行。",
+    "period": "时段（UTC）",
+    "previousPeriods": "更早时段",
+    "temporalCaptionDay": "每日记录数。",
+    "temporalCaptionMonth": "每月记录数。"
+  },
+  "records": {
+    "title": "记录",
+    "text": "下表按来源返回的顺序列出本报告收录的 {{count}} 条记录。坐标以十进制度（WGS 84）表示，时间以 UTC 表示。",
+    "remaining": "来源中的匹配总数为 {{total}} 条记录；如需获取其余记录，请使用偏移量（offset）或更严格的筛选条件生成新报告。",
+    "number": "序号",
+    "dateTime": "日期/时间（UTC）",
+    "latitude": "纬度",
+    "longitude": "经度",
+    "severity": "严重程度",
+    "identification": "标识",
+    "caption": "报告收录的记录。"
+  },
+  "limitations": {
+    "title": "已知局限性"
+  },
+  "faq": {
+    "title": "常见问题",
+    "items": [
+      {
+        "question": "如何引用这些数据？",
+        "answer": "请按照第 7 节的参考文献引用主要来源（{{source}}），并注明 BioScan 为访问平台以及本报告的生成日期。"
+      },
+      {
+        "question": "报告会自动更新吗？",
+        "answer": "不会。报告是生成时刻数据的快照。如需获取最新版本，请通过平台生成新报告。"
+      },
+      {
+        "question": "如何获取开放格式的数据？",
+        "answer": "可使用第 2 节所列参数，通过 BioScan API 的 {{endpoint}} 端点以 JSON 格式查询同一数据集。"
+      }
+    ]
+  },
+  "references": {
+    "title": "参考文献"
+  },
+  "sites": {
+    "title": "相关网站"
+  },
+  "appendix": {
+    "label": "附录 A",
+    "title": "字段词典",
+    "text": "PontoGloboV1 契约中所有图层通用的字段，以及来源特有的字段（可在 API 中每条记录的 detalhes 对象中获取）。",
+    "field": "字段",
+    "description": "说明",
+    "contractCaption": "PontoGloboV1 契约字段。",
+    "sourceCaption": "{{source}} 来源特有字段。",
+    "contract": {
+      "lat": "以十进制度表示的纬度（WGS 84），北半球为正。",
+      "lon": "以十进制度表示的经度（WGS 84），格林尼治以东为正。",
+      "tipo": "记录所属图层的逻辑标识符。",
+      "momento": "观测日期和时间，采用 ISO 8601 格式（UTC）；来源未提供时为空。",
+      "origem": "生成该记录的数据来源名称。",
+      "idFonte": "记录在原始来源中的稳定标识符。",
+      "severidade": "各图层特有的文本或数值等级（见第 3.2 节）。",
+      "titulo": "记录的可读标签（如有）。"
+    }
+  },
+  "layers": {
+    "incendio": {
+      "title": "活跃热点（NASA FIRMS）",
+      "description": [
+        "Fire Information for Resource Management System（FIRMS）近实时分发 MODIS 传感器（Terra 和 Aqua 卫星，分辨率 1 km）和 VIIRS 传感器（S-NPP、NOAA-20 和 NOAA-21 卫星，分辨率 375 m）的活跃火点探测数据。",
+        "每条记录对应一个像元的中心，探测算法在卫星过境时于该像元中识别出热异常。BioScan 定期同步这些数据并将其存储于 MongoDB，本报告即从中提取。"
+      ],
+      "severity": "探测置信度。VIIRS 产品使用 l（低）、n（标称）和 h（高）三个等级；MODIS 产品使用 0 至 100% 的数值，此处分组为低（低于 30）、标称（30 至 79）和高（80 及以上）。若缺少置信度，则使用火辐射功率（FRP）。",
+      "severityLabels": {
+        "l": "低 (l)",
+        "n": "标称 (n)",
+        "h": "高 (h)",
+        "low": "低",
+        "nominal": "标称",
+        "high": "高"
+      },
+      "severityBands": ["低（0 至 29%）", "标称（30 至 79%）", "高（80 至 100%）"],
+      "acronyms": {
+        "FIRMS": "Fire Information for Resource Management System",
+        "FRP": "Fire Radiative Power（火辐射功率，MW）",
+        "LANCE": "Land, Atmosphere Near real-time Capability for EOS",
+        "MODIS": "Moderate Resolution Imaging Spectroradiometer",
+        "NOAA": "National Oceanic and Atmospheric Administration",
+        "S-NPP": "Suomi National Polar-orbiting Partnership",
+        "UTC": "协调世界时",
+        "VIIRS": "Visible Infrared Imaging Radiometer Suite",
+        "WGS 84": "World Geodetic System 1984"
+      },
+      "limitations": [
+        {
+          "title": "热点不等同于火灾",
+          "text": "同一场火灾可能在相邻像元及连续过境中产生多次探测，而小型或持续时间短的火灾可能无法被探测到。热点数量不应被解读为火灾数量或过火面积。"
+        },
+        {
+          "title": "云、烟雾和林冠",
+          "text": "云层覆盖、浓烟和郁闭林冠可能妨碍探测。某一区域没有热点并不能保证该区域没有火。"
+        },
+        {
+          "title": "误报",
+          "text": "工业设施、天然气燃烧和高温地表可能被归类为活跃火点，在低置信度探测中尤为如此。"
+        },
+        {
+          "title": "记录位置",
+          "text": "坐标表示像元中心（VIIRS 为 375 m，MODIS 为 1 km），而非火线的确切位置。"
+        }
+      ],
+      "sites": [
+        "提供活跃火点产品地图、下载和文档的官方门户。",
+        "MODIS 和 VIIRS 活跃火点产品及其属性说明。"
+      ],
+      "details": {
+        "confidence": "探测置信度（VIIRS：l、n、h；MODIS：0 至 100）。",
+        "frp": "火辐射功率，单位为兆瓦。",
+        "daynight": "过境时段：D（白天）或 N（夜间）。",
+        "satellite": "执行探测的卫星。",
+        "acq_date": "采集日期（YYYY-MM-DD，UTC）。",
+        "acq_time": "采集时间（HHMM，UTC）。"
+      }
+    },
+    "sismo": {
+      "title": "地震事件（USGS）",
+      "description": [
+        "地震事件通过 FDSN Event Web Service 服务，从美国地质调查局（USGS）Advanced National Seismic System（ANSS）维护的 ComCat 目录中按需查询。",
+        "每条记录对应一个事件的估计震中，并附有震级、震源深度和审核状态。"
+      ],
+      "severity": "事件震级。震级标度取决于 magType 字段（例如 Mw、ml、mb 或 md），并已按常用强度等级进行分组。",
+      "severityBands": [
+        "微震（低于 2.0）",
+        "小震（2.0 至 3.9）",
+        "中震（4.0 至 5.9）",
+        "强震（6.0 至 6.9）",
+        "大震（7.0 及以上）"
+      ],
+      "acronyms": {
+        "ANSS": "Advanced National Seismic System",
+        "ComCat": "ANSS Comprehensive Earthquake Catalog",
+        "FDSN": "International Federation of Digital Seismograph Networks",
+        "Mw": "矩震级",
+        "USGS": "United States Geological Survey",
+        "UTC": "协调世界时",
+        "WGS 84": "World Geodetic System 1984"
+      },
+      "limitations": [
+        {
+          "title": "初步数据",
+          "text": "近期事件的震级和位置为自动测定（status automatic），分析人员可能在随后数小时或数天内进行修订。"
+        },
+        {
+          "title": "目录完整性",
+          "text": "探测能力因地区而异。在地震台网密集的地区，小震级事件的记录更为完整。"
+        },
+        {
+          "title": "查询时间窗口",
+          "text": "在未设置日期筛选条件时，该服务返回按时间排序的最新事件，数量以请求的记录数为限。"
+        }
+      ],
+      "sites": [
+        "地图、实时数据源以及各事件页面。",
+        "字段、震级类型和审核状态说明。"
+      ],
+      "details": {
+        "depthKm": "震源深度，单位为千米。",
+        "magType": "台网报告的震级类型。",
+        "status": "审核状态：automatic 或 reviewed。",
+        "tsunami": "海啸预警指示（1 = 是）。",
+        "url": "USGS 门户上的事件页面。"
+      }
+    },
+    "ameacada_gbif": {
+      "title": "受威胁物种出现记录（GBIF）",
+      "description": [
+        "Global Biodiversity Information Facility（GBIF）汇集了全球各地博物馆、植物标本馆、监测项目和公民科学发布的物种出现记录。",
+        "BioScan 每周同步被列入 IUCN 红色名录受威胁类别的物种的地理参考出现记录，并将其存储于 MongoDB，本报告即从中提取。"
+      ],
+      "severity": "GBIF 索引中与该物种关联的 IUCN 红色名录类别：EX（灭绝）、EW（野外灭绝）、CR（极危）、EN（濒危）、VU（易危）、NT（近危）、LC（无危）和 DD（数据缺乏）。",
+      "severityLabels": {
+        "EX": "EX - 灭绝",
+        "EW": "EW - 野外灭绝",
+        "CR": "CR - 极危",
+        "EN": "EN - 濒危",
+        "VU": "VU - 易危",
+        "NT": "NT - 近危",
+        "LC": "LC - 无危",
+        "DD": "DD - 数据缺乏"
+      },
+      "acronyms": {
+        "CR": "极危",
+        "EN": "濒危",
+        "GBIF": "Global Biodiversity Information Facility",
+        "IUCN": "International Union for Conservation of Nature",
+        "VU": "易危",
+        "WGS 84": "World Geodetic System 1984"
+      },
+      "limitations": [
+        {
+          "title": "采样偏差",
+          "text": "研究较多的地区和分类群集中了更多记录。点位密度反映的是采集力度，而不一定是物种的丰度。"
+        },
+        {
+          "title": "坐标模糊化",
+          "text": "发布者可能为保护敏感物种而对其坐标进行模糊化处理或予以隐去，从而降低这些记录的空间精度。"
+        },
+        {
+          "title": "全球类别",
+          "text": "IUCN 类别指物种在全球范围内的保护状况，而非各出现记录所代表的当地种群状况。"
+        }
+      ],
+      "sites": [
+        "提供检索、下载和引用功能的生物多样性数据门户。",
+        "物种保护状况的官方评估。"
+      ],
+      "details": {
+        "iucnRedListCategory": "IUCN 红色名录类别。",
+        "country": "出现记录所在国家的代码（ISO 3166-1 alpha-2）。",
+        "taxonKey": "分类单元在 GBIF 骨干分类体系中的标识符。"
+      }
+    },
+    "lixo_marinho": {
+      "title": "海洋垃圾观测（EPA 第 9 区）",
+      "description": [
+        "美国环境保护署（EPA）第 9 区通过 ArcGIS REST 服务发布太平洋沿岸（加利福尼亚州、夏威夷州及相关领地）的海洋垃圾调查数据。",
+        "这些数据由 BioScan 按需查询，每条记录对应一个垃圾观测点或采样点。"
+      ],
+      "severity": "调查所提供的垃圾类别或类型（Debris_Cat 或 Debris_Type 字段）。",
+      "acronyms": {
+        "ArcGIS": "Esri 的地理信息平台",
+        "EPA": "United States Environmental Protection Agency",
+        "GeoJSON": "基于 JSON 的开放地理数据格式",
+        "REST": "Representational State Transfer"
+      },
+      "limitations": [
+        {
+          "title": "区域覆盖",
+          "text": "这些数据仅覆盖 EPA 第 9 区的管辖范围，不代表海洋垃圾的全球分布。"
+        },
+        {
+          "title": "野外调查力度",
+          "text": "记录取决于调查活动。没有点位表示未进行采样，而非没有垃圾。"
+        }
+      ],
+      "sites": [
+        "包含已发布调查数据的地图服务。",
+        "EPA 减少水生环境垃圾的项目。"
+      ],
+      "details": {
+        "dataset": "记录来源的 ArcGIS 服务。",
+        "Debris_Cat": "垃圾类别。",
+        "Debris_Type": "垃圾类型。",
+        "Descriptio": "观测的文字描述。",
+        "Date": "调查日期。"
+      }
+    },
+    "geleira": {
+      "title": "冰川编目（GLIMS）",
+      "description": [
+        "Global Land Ice Measurements from Space（GLIMS）维护着一份基于卫星影像和野外调查得出的全球冰川轮廓编目，由 National Snow and Ice Data Center（NSIDC）托管。",
+        "BioScan 按需查询这些轮廓，并以其外轮廓的近似质心表示每条冰川。"
+      ],
+      "severity": "不适用：冰川记录没有严重程度等级。",
+      "acronyms": {
+        "EPSG:4326": "WGS 84 地理参考系统",
+        "GLIMS": "Global Land Ice Measurements from Space",
+        "NSIDC": "National Snow and Ice Data Center",
+        "WMS": "Web Map Service"
+      },
+      "limitations": [
+        {
+          "title": "近似质心",
+          "text": "每条冰川的位置为轮廓外环顶点的平均值，对于形状不规则的冰川，该点可能发生偏移。"
+        },
+        {
+          "title": "日期不一",
+          "text": "轮廓由不同日期的影像数字化而成（src_date 字段），可能无法反映冰川近期的退缩。"
+        },
+        {
+          "title": "查询数量",
+          "text": "查询受地理范围和请求的要素数量限制，不一定覆盖整个编目。"
+        }
+      ],
+      "sites": [
+        "编目门户，提供查看器和下载。",
+        "NSIDC 上的数据集页面，含文档和引用信息。"
+      ],
+      "details": {
+        "glac_id": "冰川在 GLIMS 中的标识符。",
+        "glac_name": "冰川名称（如有）。",
+        "area": "编目中给出的面积，单位为 km²。",
+        "status": "记录在 GLIMS 数据库中的状态。",
+        "src_date": "原始影像或调查的日期。"
+      }
+    }
+  }
+}
