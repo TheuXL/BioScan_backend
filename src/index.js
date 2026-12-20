@@ -29,6 +29,8 @@ const { createGlobeOceanRoutes } = require('./infrastructure/apis/Globe/GlobeOce
 const { createReportRoutes } = require('./infrastructure/apis/Report/ReportRoutes');
 const { ExtinctionService } = require('./infrastructure/apis/Extinction/ExtinctionService');
 const { createExtinctionRoutes } = require('./infrastructure/apis/Extinction/ExtinctionRoutes');
+const { ElNinoService } = require('./infrastructure/apis/ELNINO/ElNinoService');
+const { createElNinoRoutes } = require('./infrastructure/apis/ELNINO/ElNinoRoutes');
 
 const app = express();
 
@@ -140,6 +142,12 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/bio_scan_
     app.locals.extinctionService = extinctionService;
     const extinctionRouter = express.Router();
     app.use('/api/extinction', createExtinctionRoutes(extinctionRouter, extinctionService));
+
+    const elNinoService = new ElNinoService();
+    elNinoService.startSync();
+    app.locals.elNinoService = elNinoService;
+    const elNinoRouter = express.Router();
+    app.use('/api/enso', createElNinoRoutes(elNinoRouter, elNinoService));
   })
   .catch(err => console.error('MongoDB connection error:', err));
 
@@ -217,6 +225,18 @@ app.get('/health', (req, res) => {
       : {
           enabled: false,
           basePath: '/api/extinction',
+          hint: 'Requires MongoDB connection for sync and storage'
+        },
+    enso: app.locals.elNinoService
+      ? {
+          mode: 'sync + read',
+          basePath: '/api/enso',
+          source: 'NOAA CPC (RONI, ONI, Niño SST weekly)',
+          sync: app.locals.elNinoService.getSyncStatus()
+        }
+      : {
+          enabled: false,
+          basePath: '/api/enso',
           hint: 'Requires MongoDB connection for sync and storage'
         }
   });
