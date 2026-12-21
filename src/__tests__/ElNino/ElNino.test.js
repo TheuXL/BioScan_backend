@@ -5,9 +5,14 @@ const request = require('supertest');
 
 const { ElNinoService } = require('../../infrastructure/apis/ELNINO/ElNinoService');
 const { createElNinoRoutes } = require('../../infrastructure/apis/ELNINO/ElNinoRoutes');
-const { EnsoIndex, EnsoPhase } = require('../../infrastructure/apis/ELNINO/ElNinoTypes');
+const {
+  ATMOSPHERIC_FILES,
+  EnsoAlertStatus,
+  EnsoIndex,
+  EnsoPhase
+} = require('../../infrastructure/apis/ELNINO/ElNinoTypes');
 
-describe('ElNino Module - Integration Tests (Real NOAA CPC)', () => {
+describe('ElNino Module - Integration Tests (Real NOAA CPC / PSL)', () => {
   let service;
   let app;
 
@@ -30,12 +35,19 @@ describe('ElNino Module - Integration Tests (Real NOAA CPC)', () => {
     }
   }, 30000);
 
-  test('syncs RONI, ONI and weekly Niño SST without failures', async () => {
+  test('syncs oceanic, MEI and atmospheric indices without failures', async () => {
     const result = await service.syncIndices();
 
-    expect(result.sources).toHaveLength(3);
+    expect(result.sources).toHaveLength(4 + ATMOSPHERIC_FILES.length);
     result.sources.forEach((source) => expect(source.state).not.toBe('failed'));
-  }, 90000);
+  }, 120000);
+
+  test('syncs the official CPC outlook', async () => {
+    const result = await service.syncOutlook();
+
+    expect(result.issuedAt).toBeInstanceOf(Date);
+    expect(result.probabilities).toBeGreaterThanOrEqual(8);
+  }, 60000);
 
   test('stores the seasonal series since 1950 and weekly series since 1981', async () => {
     const roni = await service.getSeries(EnsoIndex.RONI);
@@ -47,13 +59,51 @@ describe('ElNino Module - Integration Tests (Real NOAA CPC)', () => {
     weekly.points.forEach((point) => expect(Math.abs(point.value)).toBeLessThan(15));
   });
 
-  test('GET /api/enso returns the classified status', async () => {
+  test('stores MEI since 1979 and standardized atmospheric series', async () => {
+    const mei = await service.getSeries(EnsoIndex.MEI);
+    const soi = await service.getSeries(EnsoIndex.SOI);
+    const soiEq = await service.getSeries(EnsoIndex.SOI_EQ);
+
+    expect(mei.points[0].label).toBe('DJ 1979');
+    expect(mei.frequency).toBe('bimonthly');
+    expect(soi.frequency).toBe('monthly');
+    expect(soi.points[0].label).toBe('JAN 1951');
+    [mei, soi, soiEq].forEach((series) => {
+      series.points.forEach((point) => expect(Math.abs(point.value)).toBeLessThan(10));
+    });
+  });
+
+  test('GET /api/enso returns the classified status with agreement and official status', async () => {
     const response = await request(app).get('/api/enso');
 
     expect(response.status).toBe(200);
     expect(Object.values(EnsoPhase)).toContain(response.body.phase);
     expect(response.body.primaryIndex).toBe(EnsoIndex.RONI);
     expect(response.body.latest.roni).toHaveProperty('label');
+    expect(response.body.agreement.total).toBe(4);
+    expect(response.body.agreement.agreeing).toBeLessThanOrEqual(4);
+    expect(Object.values(EnsoAlertStatus)).toContain(response.body.officialStatus);
+  });
+
+  test('GET /api/enso/forecast returns the latest outlook', async () => {
+    const response = await request(app).get('/api/enso/forecast');
+
+    expect(response.status).toBe(200);
+    expect(response.body.synopsis.length).toBeGreaterThan(20);
+    expect(response.body.iriUrl).toMatch(/^https:\/\/iri\.columbia\.edu/);
+    response.body.probabilities.forEach((row) => {
+      expect(Math.abs(row.laNina + row.neutral + row.elNino - 100)).toBeLessThanOrEqual(2);
+    });
+  });
+
+  test('GET /api/enso/episodes returns known historical episodes', async () => {
+    const response = await request(app).get('/api/enso/episodes?limit=100');
+    const findEpisode = (label) => response.body.episodes.find((episode) => episode.start.label === label);
+
+    expect(response.status).toBe(200);
+    expect(findEpisode('AMJ 1997')).toMatchObject({ phase: EnsoPhase.EL_NINO, intensity: 'very_strong' });
+    expect(findEpisode('FMA 2015')).toMatchObject({ phase: EnsoPhase.EL_NINO, intensity: 'very_strong' });
+    expect(findEpisode('AMJ 2020')).toMatchObject({ phase: EnsoPhase.LA_NINA, intensity: 'moderate' });
   });
 
   test('GET /api/enso/indices filters by names and date range', async () => {
@@ -64,10 +114,20 @@ describe('ElNino Module - Integration Tests (Real NOAA CPC)', () => {
     response.body.series.forEach((series) => expect(series.count).toBe(12));
   });
 
-  test('rejects invalid index names and dates', async () => {
+  test('GET /api/enso/sync-status reports each task', async () => {
+    const response = await request(app).get('/api/enso/sync-status');
+
+    expect(response.status).toBe(200);
+    expect(Object.keys(response.body.tasks)).toEqual(['indices', 'outlook']);
+    expect(response.body.tasks.outlook.lastError).toBeNull();
+  });
+
+  test('rejects invalid index names, dates, limits and tasks', async () => {
     expect((await request(app).get('/api/enso/indices/unknown')).status).toBe(404);
     expect((await request(app).get('/api/enso/indices?names=roni,unknown')).status).toBe(400);
     expect((await request(app).get('/api/enso/indices?from=2020-13-01')).status).toBe(400);
     expect((await request(app).get('/api/enso/indices?from=2021-01-01&to=2020-01-01')).status).toBe(400);
+    expect((await request(app).get('/api/enso/episodes?limit=0')).status).toBe(400);
+    expect((await request(app).post('/api/enso/sync?task=unknown')).status).toBe(400);
   });
 });

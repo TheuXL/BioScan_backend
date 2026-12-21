@@ -1,7 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
-import { EnsoIndex } from './ElNinoTypes';
+import { EPISODES_LIMIT, EnsoIndex, EnsoSyncTask } from './ElNinoTypes';
 
 const VALID_INDICES = Object.values(EnsoIndex) as string[];
+const VALID_TASKS = Object.values(EnsoSyncTask) as string[];
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export function parseIndexNames(names: unknown): string[] {
@@ -57,6 +58,38 @@ export function validateDateRange(req: Request, res: Response, next: NextFunctio
   if (typeof from === 'string' && typeof to === 'string' && Date.parse(from) > Date.parse(to)) {
     res.status(400).json({
       message: 'from must be less than or equal to to.'
+    });
+    return;
+  }
+
+  next();
+}
+
+export function validateEpisodesLimit(req: Request, res: Response, next: NextFunction): void {
+  const { limit } = req.query;
+
+  if (limit === undefined) {
+    next();
+    return;
+  }
+
+  const parsed = Number(limit);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > EPISODES_LIMIT.MAX) {
+    res.status(400).json({
+      message: `Invalid limit. Use an integer between 1 and ${EPISODES_LIMIT.MAX}.`
+    });
+    return;
+  }
+
+  next();
+}
+
+export function validateSyncTask(req: Request, res: Response, next: NextFunction): void {
+  const { task } = req.query;
+
+  if (task !== undefined && !VALID_TASKS.includes(String(task))) {
+    res.status(400).json({
+      message: `Invalid task. Valid tasks: ${VALID_TASKS.join(', ')}`
     });
     return;
   }
