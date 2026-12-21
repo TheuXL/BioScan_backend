@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { ElNinoService } from './ElNinoService';
 import { parseIndexNames } from './ElNinoMiddleware';
-import { DEFAULT_INDICES, EnsoIndex, GetSeriesOptions } from './ElNinoTypes';
+import { DEFAULT_INDICES, EPISODES_LIMIT, EnsoIndex, EnsoSyncTask, GetSeriesOptions } from './ElNinoTypes';
 
 export class ElNinoController {
   constructor(private service: ElNinoService) {}
@@ -55,23 +55,52 @@ export class ElNinoController {
     }
   }
 
+  async getEpisodes(req: Request, res: Response): Promise<void> {
+    try {
+      const limit = req.query.limit === undefined ? EPISODES_LIMIT.DEFAULT : Number(req.query.limit);
+      const episodes = await this.service.getEpisodes(limit);
+      res.json({ count: episodes.length, episodes });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('ElNino getEpisodes:', message);
+      res.status(500).json({ message: 'Could not fetch ENSO episodes.', error: message });
+    }
+  }
+
+  async getForecast(_req: Request, res: Response): Promise<void> {
+    try {
+      const forecast = await this.service.getForecast();
+      if (!forecast) {
+        res.status(503).json({ message: 'ENSO outlook not synchronized yet.' });
+        return;
+      }
+      res.json(forecast);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('ElNino getForecast:', message);
+      res.status(500).json({ message: 'Could not fetch ENSO forecast.', error: message });
+    }
+  }
+
   getSyncStatus(_req: Request, res: Response): void {
     res.json(this.service.getSyncStatus());
   }
 
-  async triggerSync(_req: Request, res: Response): Promise<void> {
-    if (this.service.getSyncStatus().isSyncing) {
-      res.status(409).json({ message: 'ENSO sync already in progress.' });
+  async triggerSync(req: Request, res: Response): Promise<void> {
+    const task = (req.query.task ?? EnsoSyncTask.INDICES) as EnsoSyncTask;
+
+    if (this.service.getSyncStatus().tasks[task].isSyncing) {
+      res.status(409).json({ message: `ENSO ${task} sync already in progress.` });
       return;
     }
 
     try {
-      const result = await this.service.syncIndices();
-      res.json({ message: 'ENSO indices sync completed.', ...result });
+      const result = await this.service.syncTask(task);
+      res.json({ message: `ENSO ${task} sync completed.`, task, ...result });
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       console.error('ElNino triggerSync:', message);
-      res.status(500).json({ message: 'Could not sync ENSO indices.', error: message });
+      res.status(500).json({ message: `Could not sync ENSO ${task}.`, error: message });
     }
   }
 }
