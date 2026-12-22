@@ -16,7 +16,7 @@ const {
   REGIONAL_CONFIG
 } = require('../../infrastructure/apis/ELNINO/ElNinoTypes');
 
-describe('ElNino Module - Integration Tests (Real NOAA CPC / PSL / Open-Meteo / INMET)', () => {
+describe('ElNino Module - Integration Tests (Real NOAA CPC / PSL / Open-Meteo / INMET / Agência Brasil)', () => {
   let service;
   let app;
 
@@ -169,14 +169,40 @@ describe('ElNino Module - Integration Tests (Real NOAA CPC / PSL / Open-Meteo / 
     });
   });
 
+  test('syncs ENSO news from official RSS and skips a fresh collection', async () => {
+    const first = await service.syncNews(true);
+    const second = await service.syncNews(false);
+
+    expect(first.skipped).toBe(false);
+    expect(first.sources.length).toBeGreaterThan(0);
+    expect(second).toMatchObject({ skipped: true, upserted: 0 });
+  }, 60000);
+
+  test('GET /api/enso/news returns headlines without article bodies', async () => {
+    const response = await request(app).get('/api/enso/news?limit=20');
+
+    expect(response.status).toBe(200);
+    expect(response.body.limit).toBe(20);
+    expect(response.body.count).toBe(response.body.items.length);
+    response.body.items.forEach((item) => {
+      expect(item.title).toEqual(expect.any(String));
+      expect(item.sourceName).toEqual(expect.any(String));
+      expect(item.link).toMatch(/^https?:\/\//);
+      expect(item.publishedAt).toBeTruthy();
+      expect(item).not.toHaveProperty('description');
+      expect(item).not.toHaveProperty('content');
+    });
+  });
+
   test('GET /api/enso/sync-status reports each task and the quota usage', async () => {
     const response = await request(app).get('/api/enso/sync-status');
 
     expect(response.status).toBe(200);
-    expect(Object.keys(response.body.tasks)).toEqual(['indices', 'outlook', 'regional', 'alerts']);
+    expect(Object.keys(response.body.tasks)).toEqual(['indices', 'outlook', 'regional', 'alerts', 'news']);
     expect(response.body.tasks.outlook.lastError).toBeNull();
     expect(response.body.budgets[ApiProvider.OPEN_METEO].usedToday)
       .toBeLessThanOrEqual(response.body.budgets[ApiProvider.OPEN_METEO].dailyBudget);
+    expect(response.body.budgets[ApiProvider.GNEWS].dailyBudget).toBe(80);
   });
 
   test('rejects invalid index names, dates, limits, tasks and Brazil filters', async () => {
@@ -190,5 +216,7 @@ describe('ElNino Module - Integration Tests (Real NOAA CPC / PSL / Open-Meteo / 
     expect((await request(app).get('/api/enso/alerts?uf=sp')).status).toBe(400);
     expect((await request(app).get('/api/enso/alerts?severity=unknown')).status).toBe(400);
     expect((await request(app).get('/api/enso/signals?days=11')).status).toBe(400);
+    expect((await request(app).get('/api/enso/news?limit=0')).status).toBe(400);
+    expect((await request(app).get('/api/enso/news?limit=31')).status).toBe(400);
   });
 });

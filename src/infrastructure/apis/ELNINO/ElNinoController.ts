@@ -9,6 +9,7 @@ import {
   EnsoIndex,
   EnsoSyncTask,
   GetSeriesOptions,
+  NEWS_CONFIG,
   SIGNALS_DAYS
 } from './ElNinoTypes';
 
@@ -128,6 +129,18 @@ export class ElNinoController {
       const message = error instanceof Error ? error.message : String(error);
       console.error('ElNino getSignals:', message);
       res.status(500).json({ message: 'Could not fetch ENSO signals.', error: message });
+    }
+  }
+
+  async getNews(req: Request, res: Response): Promise<void> {
+    try {
+      const limit = req.query.limit === undefined ? NEWS_CONFIG.LIMIT.DEFAULT : Number(req.query.limit);
+      const news = await this.service.getNews(limit);
+      res.json(news);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('ElNino getNews:', message);
+      res.status(500).json({ message: 'Could not fetch ENSO news.', error: message });
     }
   }
 

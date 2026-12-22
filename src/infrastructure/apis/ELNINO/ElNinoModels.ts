@@ -11,6 +11,7 @@ import {
   EnsoIndex,
   EnsoProbability,
   EnsoSourceLink,
+  NEWS_CONFIG,
   REGIONAL_CONFIG,
   RegionalMonth,
   RegionalPointForecast
@@ -303,6 +304,52 @@ export const EnsoAlertModel: Model<IEnsoAlert> = mongoose.model<IEnsoAlert>(
   'EnsoAlert',
   ensoAlertSchema,
   COLLECTION.ALERTS
+);
+
+export interface IEnsoNews extends Document {
+  link: string;
+  title: string;
+  sourceName: string;
+  publishedAt: Date;
+  fetchedAt: Date;
+}
+
+const ensoNewsSchema = new Schema<IEnsoNews>({
+  link: {
+    type: String,
+    required: true
+  },
+  title: {
+    type: String,
+    required: true
+  },
+  sourceName: {
+    type: String,
+    required: true
+  },
+  publishedAt: {
+    type: Date,
+    required: true
+  },
+  fetchedAt: {
+    type: Date,
+    required: true
+  }
+}, {
+  collection: COLLECTION.NEWS
+});
+
+ensoNewsSchema.index({ link: 1 }, { unique: true });
+ensoNewsSchema.index({ publishedAt: -1 });
+ensoNewsSchema.index(
+  { publishedAt: 1 },
+  { expireAfterSeconds: NEWS_CONFIG.RETENTION_DAYS * SECONDS_PER_DAY }
+);
+
+export const EnsoNewsModel: Model<IEnsoNews> = mongoose.model<IEnsoNews>(
+  'EnsoNews',
+  ensoNewsSchema,
+  COLLECTION.NEWS
 );
 
 export interface IEnsoApiUsage extends Document {

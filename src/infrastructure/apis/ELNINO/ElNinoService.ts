@@ -32,12 +32,16 @@ import {
   EnsoAlert,
   EnsoAlertStatus,
   EnsoAlertsResponse,
+  EnsoNewsItem,
+  EnsoNewsResponse,
   EnsoSignals,
   EonetSignalEvent,
+  NewsSyncResult,
   ForecastAgreement,
   GISTEMP_SOURCE_NAME,
   INMET_CONFIG,
   ImpactLevel,
+  NEWS_CONFIG,
   REGIONAL_CONFIG,
   REGION_BY_NAME,
   RegionCount,
@@ -90,10 +94,12 @@ import {
   EnsoAlertModel,
   EnsoApiUsageModel,
   EnsoIndexSeriesModel,
+  EnsoNewsModel,
   EnsoOutlookModel,
   EnsoRegionalOutlookModel,
   IEnsoAlert,
   IEnsoIndexSeries,
+  IEnsoNews,
   IEnsoRegionalOutlook
 } from './ElNinoModels';
 import { OpenMeteoService } from '../OpenMeteo/OpenMeteoService';
@@ -109,6 +115,13 @@ interface ElNinoServiceConfig {
   baseUrl?: string;
   openMeteoService?: Pick<OpenMeteoService, 'getSeasonal'>;
   nasaEonetService?: Pick<NasaEonetService, 'getEvents'>;
+}
+
+interface GnewsArticle {
+  title?: string;
+  url?: string;
+  publishedAt?: string;
+  source?: { name?: string };
 }
 
 interface InmetRawAlert {
@@ -182,6 +195,7 @@ type StoredPoint = Pick<IEnsoIndexSeries, 'date' | 'label' | 'value' | 'total'>;
 export class ElNinoService {
   private client: AxiosInstance;
   private inmetClient: AxiosInstance;
+  private newsClient: AxiosInstance;
   private baseUrl: string;
   private openMeteoService: Pick<OpenMeteoService, 'getSeasonal'>;
   private nasaEonetService: Pick<NasaEonetService, 'getEvents'>;
@@ -189,16 +203,19 @@ export class ElNinoService {
   private isRunning = false;
   private sourceHashes = new Map<string, string>();
   private alertsFetchedAt: Date | null = null;
+  private newsFetchedAt: Date | null = null;
   private eonetEvents: EonetSignalEvent[] = [];
   private eonetFetchedAt: Date | null = null;
   private budgetUsage: Record<ApiProvider, { day: string; count: number }> = {
-    [ApiProvider.OPEN_METEO]: { day: '', count: 0 }
+    [ApiProvider.OPEN_METEO]: { day: '', count: 0 },
+    [ApiProvider.GNEWS]: { day: '', count: 0 }
   };
   private taskState: Record<EnsoSyncTask, TaskState> = {
     [EnsoSyncTask.INDICES]: { isSyncing: false, lastSyncTime: null, lastError: null },
     [EnsoSyncTask.OUTLOOK]: { isSyncing: false, lastSyncTime: null, lastError: null },
     [EnsoSyncTask.REGIONAL]: { isSyncing: false, lastSyncTime: null, lastError: null },
-    [EnsoSyncTask.ALERTS]: { isSyncing: false, lastSyncTime: null, lastError: null }
+    [EnsoSyncTask.ALERTS]: { isSyncing: false, lastSyncTime: null, lastError: null },
+    [EnsoSyncTask.NEWS]: { isSyncing: false, lastSyncTime: null, lastError: null }
   };
 
   constructor(config?: ElNinoServiceConfig) {
@@ -217,6 +234,12 @@ export class ElNinoService {
       timeout: INMET_CONFIG.TIMEOUT_MS,
       headers: {
         'Accept': 'application/json'
+      }
+    });
+    this.newsClient = axios.create({
+      timeout: NEWS_CONFIG.TIMEOUT_MS,
+      headers: {
+        'Accept': 'application/json, application/rss+xml, application/xml, text/xml'
       }
     });
   }
@@ -283,7 +306,7 @@ export class ElNinoService {
   syncTask(
     task: EnsoSyncTask,
     options: SyncTaskOptions = { force: false }
-  ): Promise<SyncResult | OutlookSyncResult | RegionalSyncResult | AlertsSyncResult> {
+  ): Promise<SyncResult | OutlookSyncResult | RegionalSyncResult | AlertsSyncResult | NewsSyncResult> {
     switch (task) {
       case EnsoSyncTask.OUTLOOK:
         return this.syncOutlook();
@@ -291,6 +314,8 @@ export class ElNinoService {
         return this.syncRegional(options.force);
       case EnsoSyncTask.ALERTS:
         return this.syncAlerts();
+      case EnsoSyncTask.NEWS:
+        return this.syncNews(options.force);
       default:
         return this.syncIndices();
     }
@@ -414,6 +439,274 @@ export class ElNinoService {
 
       return { result, error: errors.length > 0 ? errors.join('; ') : null };
     });
+  }
+
+  async syncNews(force = false): Promise<NewsSyncResult> {
+    return this.runTask<NewsSyncResult>(EnsoSyncTask.NEWS, async () => {
+      const fetchedAt = await this.getNewsFetchedAt();
+      if (!force && this.isNewsFresh(fetchedAt)) {
+        return {
+          result: { skipped: true, upserted: 0, sources: [] },
+          error: null
+        };
+      }
+
+      const collectedAt = new Date();
+      const outcomes = await Promise.all([
+        ...NEWS_CONFIG.RSS_FEEDS.map((feed) => this.syncRssFeed(feed)),
+        this.syncGnews()
+      ]);
+      const items = this.dedupeNews(outcomes.flatMap((outcome) => outcome.items));
+      const upserted = await this.persistNews(items, collectedAt);
+      await this.dropUnrelatedNews(items);
+      await this.trimNewsCache();
+      this.newsFetchedAt = collectedAt;
+
+      const sources = outcomes.map((outcome) => outcome.source);
+      const failed = sources.filter((source) => source.state === 'failed');
+      console.log(`[${new Date().toISOString()}] ENSO news sync completed: ${upserted} upserted, ${failed.length} failed.`);
+
+      return {
+        result: { skipped: false, upserted, sources },
+        error: failed.length > 0 ? failed.map((source) => `${source.file}: ${source.error}`).join('; ') : null
+      };
+    });
+  }
+
+  async getNews(limit: number): Promise<EnsoNewsResponse> {
+    const [documents, fetchedAt] = await Promise.all([
+      EnsoNewsModel.find()
+        .select('-_id -__v -fetchedAt')
+        .sort({ publishedAt: -1 })
+        .limit(limit)
+        .lean(),
+      this.getNewsFetchedAt()
+    ]);
+    const gnewsEnabled = Boolean(process.env.GNEWS_API_KEY);
+
+    return {
+      count: documents.length,
+      limit,
+      stale: this.isNewsStale(fetchedAt),
+      fetchedAt,
+      source: gnewsEnabled ? `${NEWS_CONFIG.GNEWS_SOURCE_NAME}, Agência Brasil` : 'Agência Brasil',
+      sourceUrl: gnewsEnabled ? NEWS_CONFIG.GNEWS_SOURCE_URL : NEWS_CONFIG.RSS_FEEDS[0].sourceUrl,
+      items: documents.map((document) => this.toNewsItem(document))
+    };
+  }
+
+  private async syncRssFeed(
+    feed: (typeof NEWS_CONFIG.RSS_FEEDS)[number]
+  ): Promise<{ items: EnsoNewsItem[]; source: SourceSyncResult }> {
+    try {
+      const response = await this.newsClient.get<string>(feed.url, { responseType: 'text' });
+      if (response.status !== 200 || typeof response.data !== 'string') {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const items = this.parseRssItems(response.data, feed.name);
+      return {
+        items,
+        source: { file: feed.url, state: 'updated', records: items.length }
+      };
+    } catch (error: unknown) {
+      return {
+        items: [],
+        source: { file: feed.url, state: 'failed', records: 0, error: this.toMessage(error) }
+      };
+    }
+  }
+
+  private async syncGnews(): Promise<{ items: EnsoNewsItem[]; source: SourceSyncResult }> {
+    const apiKey = process.env.GNEWS_API_KEY;
+    if (!apiKey) {
+      return {
+        items: [],
+        source: { file: NEWS_CONFIG.GNEWS_URL, state: 'unchanged', records: 0 }
+      };
+    }
+
+    try {
+      await this.reserveApiCalls(ApiProvider.GNEWS, 1);
+    } catch (error: unknown) {
+      return {
+        items: [],
+        source: { file: NEWS_CONFIG.GNEWS_URL, state: 'failed', records: 0, error: this.toMessage(error) }
+      };
+    }
+
+    try {
+      const response = await this.newsClient.get<{ articles?: GnewsArticle[] }>(NEWS_CONFIG.GNEWS_URL, {
+        params: {
+          q: NEWS_CONFIG.GNEWS_QUERY,
+          lang: NEWS_CONFIG.GNEWS_LANG,
+          country: NEWS_CONFIG.GNEWS_COUNTRY,
+          max: NEWS_CONFIG.GNEWS_MAX,
+          apikey: apiKey
+        }
+      });
+      if (response.status === 403) {
+        await this.markGnewsBudgetExhausted();
+        throw new Error('GNews quota exhausted.');
+      }
+      if (response.status !== 200) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const items = (response.data.articles ?? [])
+        .map((article) => this.toGnewsItem(article))
+        .filter((item): item is EnsoNewsItem => item !== null);
+      return {
+        items,
+        source: { file: NEWS_CONFIG.GNEWS_URL, state: 'updated', records: items.length }
+      };
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error) && error.response?.status === 403) {
+        await this.markGnewsBudgetExhausted();
+      }
+      return {
+        items: [],
+        source: { file: NEWS_CONFIG.GNEWS_URL, state: 'failed', records: 0, error: this.toMessage(error) }
+      };
+    }
+  }
+
+  private parseRssItems(xml: string, sourceName: string): EnsoNewsItem[] {
+    return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)]
+      .map((match) => this.toRssItem(match[1], sourceName))
+      .filter((item): item is EnsoNewsItem => item !== null);
+  }
+
+  private toRssItem(block: string, sourceName: string): EnsoNewsItem | null {
+    const title = this.decodeXml(this.rssField(block, 'title'));
+    const link = this.decodeXml(this.rssField(block, 'link'));
+    const publishedAt = new Date(this.rssField(block, 'pubDate'));
+    const description = this.rssPlainText(this.rssField(block, 'description'));
+    if (!title || !link || Number.isNaN(publishedAt.getTime()) || !this.matchesNewsKeywords(`${title} ${description}`)) {
+      return null;
+    }
+    return { title, sourceName, publishedAt, link };
+  }
+
+  private toGnewsItem(article: GnewsArticle): EnsoNewsItem | null {
+    const title = article.title?.trim();
+    const link = article.url?.trim();
+    const publishedAt = article.publishedAt ? new Date(article.publishedAt) : null;
+    const sourceName = article.source?.name?.trim() || NEWS_CONFIG.GNEWS_SOURCE_NAME;
+    if (!title || !link || !publishedAt || Number.isNaN(publishedAt.getTime())) {
+      return null;
+    }
+    return { title, sourceName, publishedAt, link };
+  }
+
+  private rssField(block: string, tag: string): string {
+    const match = block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, 'i'));
+    return match ? match[1].replace(/^<!\[CDATA\[/, '').replace(/\]\]>$/, '').trim() : '';
+  }
+
+  private rssPlainText(value: string): string {
+    return this.decodeXml(value)
+      .replace(/<h3>[\s\S]*$/i, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  private decodeXml(value: string): string {
+    return value
+      .replace(/&([a-z]+);/gi, (entity, name: string) => HTML_ENTITIES[name] ?? entity)
+      .replace(/&#(\d+);/g, (_entity, code: string) => String.fromCharCode(Number(code)))
+      .trim();
+  }
+
+  private matchesNewsKeywords(text: string): boolean {
+    const normalized = this.normalizeText(text);
+    return NEWS_CONFIG.KEYWORDS.some((keyword) => new RegExp(`\\b${keyword}\\b`).test(normalized));
+  }
+
+  private dedupeNews(items: EnsoNewsItem[]): EnsoNewsItem[] {
+    const byLink = new Map<string, EnsoNewsItem>();
+    items.forEach((item) => {
+      if (!byLink.has(item.link)) {
+        byLink.set(item.link, item);
+      }
+    });
+    return [...byLink.values()]
+      .sort((left, right) => right.publishedAt.getTime() - left.publishedAt.getTime())
+      .slice(0, NEWS_CONFIG.CACHE_LIMIT);
+  }
+
+  private async persistNews(items: EnsoNewsItem[], fetchedAt: Date): Promise<number> {
+    if (items.length === 0) {
+      return 0;
+    }
+    const result = await EnsoNewsModel.bulkWrite(
+      items.map((item) => ({
+        updateOne: {
+          filter: { link: item.link },
+          update: { $set: { ...item, fetchedAt } },
+          upsert: true
+        }
+      })),
+      { ordered: false }
+    );
+    return result.upsertedCount + result.modifiedCount;
+  }
+
+  private async dropUnrelatedNews(kept: EnsoNewsItem[]): Promise<void> {
+    const keep = new Set(kept.map((item) => item.link));
+    const documents = await EnsoNewsModel.find().select('title link').lean();
+    const unrelated = documents
+      .filter((document) => !keep.has(document.link) && !this.matchesNewsKeywords(document.title))
+      .map((document) => document.link);
+    if (unrelated.length > 0) {
+      await EnsoNewsModel.deleteMany({ link: { $in: unrelated } });
+    }
+  }
+
+  private async trimNewsCache(): Promise<void> {
+    const overflow = await EnsoNewsModel.find()
+      .sort({ publishedAt: -1 })
+      .skip(NEWS_CONFIG.CACHE_LIMIT)
+      .select('_id')
+      .lean();
+    if (overflow.length > 0) {
+      await EnsoNewsModel.deleteMany({ _id: { $in: overflow.map((document) => document._id) } });
+    }
+  }
+
+  private async markGnewsBudgetExhausted(): Promise<void> {
+    const day = this.utcDay();
+    const { DAILY_BUDGET } = API_BUDGET[ApiProvider.GNEWS];
+    await EnsoApiUsageModel.findOneAndUpdate(
+      { provider: ApiProvider.GNEWS, day },
+      { $set: { count: DAILY_BUDGET, lastCallAt: new Date() } },
+      { upsert: true }
+    );
+    this.budgetUsage[ApiProvider.GNEWS] = { day, count: DAILY_BUDGET };
+  }
+
+  private async getNewsFetchedAt(): Promise<Date | null> {
+    if (this.newsFetchedAt) {
+      return this.newsFetchedAt;
+    }
+    const latest = await EnsoNewsModel.findOne().sort({ fetchedAt: -1 }).select('fetchedAt').lean();
+    return latest?.fetchedAt ?? null;
+  }
+
+  private isNewsFresh(fetchedAt: Date | null): boolean {
+    return Boolean(fetchedAt && Date.now() - fetchedAt.getTime() < NEWS_CONFIG.STARTUP_FRESH_MINUTES * MS_PER_MINUTE);
+  }
+
+  private isNewsStale(fetchedAt: Date | null): boolean {
+    return !fetchedAt || Date.now() - fetchedAt.getTime() > NEWS_CONFIG.STALE_MINUTES * MS_PER_MINUTE;
+  }
+
+  private toNewsItem(document: Pick<IEnsoNews, 'title' | 'sourceName' | 'publishedAt' | 'link'>): EnsoNewsItem {
+    return {
+      title: document.title,
+      sourceName: document.sourceName,
+      publishedAt: document.publishedAt,
+      link: document.link
+    };
   }
 
   private async syncInmetAlerts(): Promise<{ alerts: number; removed: number }> {
