@@ -31,6 +31,8 @@ import {
   EnsoAgreement,
   EnsoAlert,
   EnsoAlertStatus,
+  EnsoAlertGeometryFeature,
+  EnsoAlertGeometryResponse,
   EnsoAlertsResponse,
   EnsoNewsItem,
   EnsoNewsResponse,
@@ -1407,15 +1409,8 @@ export class ElNinoService {
   }
 
   async getAlerts(filters: AlertFilters = {}): Promise<EnsoAlertsResponse> {
-    const query: FilterQuery<IEnsoAlert> = {
-      end: { $gte: new Date() },
-      ...(filters.region ? { regions: filters.region } : {}),
-      ...(filters.uf ? { states: filters.uf } : {}),
-      ...(filters.severity ? { severity: filters.severity } : {}),
-      ...(filters.group ? { group: filters.group } : {})
-    };
     const [documents, fetchedAt] = await Promise.all([
-      EnsoAlertModel.find(query)
+      EnsoAlertModel.find(this.buildAlertQuery(filters))
         .select('-_id -__v -geometry -expiresAt -createdAt -updatedAt')
         .sort({ severityLevel: -1, start: 1 })
         .lean(),
@@ -1431,6 +1426,33 @@ export class ElNinoService {
       sourceUrl: INMET_CONFIG.PORTAL_URL,
       cemadenUrl: CEMADEN_URL,
       alerts: documents.map((document) => ({ ...document, active: document.start.getTime() <= now }))
+    };
+  }
+
+  async getAlertGeometry(filters: AlertFilters = {}): Promise<EnsoAlertGeometryResponse> {
+    const [documents, fetchedAt] = await Promise.all([
+      EnsoAlertModel.find({
+        ...this.buildAlertQuery(filters),
+        geometry: { $ne: null }
+      })
+        .select('-_id -__v -expiresAt -createdAt -updatedAt')
+        .sort({ severityLevel: -1, start: 1 })
+        .lean(),
+      this.getAlertsFetchedAt()
+    ]);
+    const now = Date.now();
+    const features = documents
+      .map((document) => this.toAlertGeometryFeature(document, now))
+      .filter((feature): feature is EnsoAlertGeometryFeature => feature !== null);
+
+    return {
+      type: 'FeatureCollection',
+      count: features.length,
+      stale: this.isAlertsStale(fetchedAt),
+      fetchedAt,
+      source: INMET_CONFIG.SOURCE_NAME,
+      sourceUrl: INMET_CONFIG.PORTAL_URL,
+      features
     };
   }
 
@@ -1544,6 +1566,42 @@ export class ElNinoService {
       total: result?.total[0]?.count ?? 0,
       byRegion: (result?.byRegion ?? []).map(({ _id, count, maxLevel }) => ({ region: _id, count, maxLevel })),
       bySeverity: (result?.bySeverity ?? []).map(({ _id, count }) => ({ severity: _id, count }))
+    };
+  }
+
+  private buildAlertQuery(filters: AlertFilters): FilterQuery<IEnsoAlert> {
+    return {
+      end: { $gte: new Date() },
+      ...(filters.region ? { regions: filters.region } : {}),
+      ...(filters.uf ? { states: filters.uf } : {}),
+      ...(filters.severity ? { severity: filters.severity } : {}),
+      ...(filters.group ? { group: filters.group } : {})
+    };
+  }
+
+  private toAlertGeometryFeature(
+    document: IEnsoAlert,
+    now: number
+  ): EnsoAlertGeometryFeature | null {
+    if (!document.geometry || typeof document.geometry !== 'object') {
+      return null;
+    }
+
+    return {
+      type: 'Feature',
+      geometry: document.geometry,
+      properties: {
+        alertId: document.alertId,
+        event: document.event,
+        severity: document.severity,
+        severityLevel: document.severityLevel,
+        color: document.color,
+        start: document.start,
+        end: document.end,
+        states: document.states,
+        regions: document.regions,
+        active: document.start.getTime() <= now
+      }
     };
   }
 

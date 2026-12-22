@@ -13,7 +13,7 @@
     "source": "Sumber data: {{source}}"
   },
   "frontMatter": {
-    "technicalInfo": "Informasi Teknis",
+    "technicalInfo": "Informasi laporan",
     "topic": "Topik",
     "reference": "Referensi",
     "primarySource": "Sumber primer",
@@ -29,6 +29,8 @@
     "description": "Deskripsi",
     "historyEntry": "Laporan dibuat secara otomatis oleh BioScan pada {{date}}.",
     "coverNote": "Gambar sampul: distribusi spasial {{count}} rekaman dari lapisan {{title}}{{period}}.",
+    "coverNotePolygons": "Gambar sampul: poligon {{count}} peringatan dari lapisan {{title}}{{period}}.",
+    "coverNoteImagery": "Gambar sampul: anomali suhu permukaan laut pada {{date}}, dari lapisan {{title}}.",
     "period": ", dari {{start}} hingga {{end}}"
   },
   "layout": {
@@ -41,13 +43,13 @@
   },
   "introduction": {
     "title": "Pendahuluan",
-    "text": "Dokumen ini menghimpun data lapisan {{title}} yang disediakan oleh platform BioScan. Tujuannya adalah memberikan kepada pengguna gambaran terpadu mengenai rekaman yang dikueri, sumber yang menghasilkannya, serta keterbatasan yang perlu dipertimbangkan dalam menafsirkannya.",
+    "text": "Dokumen ini menyajikan data {{title}} yang dipilih untuk diunduh. Dokumen ini menjelaskan sumber, arti setiap peta, tabel, dan indikator, serta kehati-hatian dalam membaca.",
     "aboutTitle": "Tentang BioScan",
     "aboutText": "BioScan adalah platform pemantauan lingkungan yang mengintegrasikan sumber data ilmiah publik tentang kebakaran, gempa bumi, keanekaragaman hayati, lautan, dan es, serta menyajikannya pada globe interaktif. Semua lapisan dinormalisasi dalam kontrak PontoGloboV1, sehingga sumber yang berbeda dapat dibandingkan berdasarkan bidang posisi, waktu, asal, dan tingkat keparahan yang sama.",
     "sourceTitle": "Sumber Data",
     "terminologyTitle": "Terminologi",
     "recordTitle": "Rekaman",
-    "recordText": "Setiap baris dalam laporan ini adalah sebuah rekaman: observasi bergeoreferensi yang dihasilkan oleh sumber dan dinormalisasi oleh BioScan.",
+    "recordText": "Setiap baris tabel rekaman adalah satu butir dari data yang disertakan dalam laporan ini.",
     "severityTitle": "Tingkat Keparahan",
     "timeTitle": "Waktu",
     "timeText": "Saat observasi dilakukan, dinyatakan dalam Waktu Universal Terkoordinasi (UTC). Jika sumber tidak mencantumkan tanggal, bidang ini dibiarkan kosong.",
@@ -55,8 +57,8 @@
     "coordinatesText": "Lintang dan bujur dalam derajat desimal, pada datum WGS 84."
   },
   "query": {
-    "title": "Parameter Kueri",
-    "text": "Rekaman diperoleh dari endpoint {{endpoint}} API BioScan pada {{date}}. Tabel berikut merangkum parameter yang diterapkan pada kueri.",
+    "title": "Data yang dipilih",
+    "text": "Laporan ini menghimpun data yang dipilih pada {{date}}. Tabel berikut menunjukkan himpunan yang disertakan dan filter yang digunakan.",
     "parameter": "Parameter",
     "value": "Nilai",
     "layer": "Lapisan",
@@ -64,10 +66,10 @@
     "included": "Rekaman yang disertakan",
     "totalMatching": "Total yang sesuai di sumber",
     "generatedAt": "Dibuat pada",
-    "caption": "Parameter yang diterapkan pada kueri.",
+    "caption": "Himpunan yang disertakan dan filter yang digunakan.",
     "labels": {
       "limit": "Batas jumlah rekaman",
-      "offset": "Pergeseran (offset)",
+      "offset": "Pergeseran",
       "source": "Sensor / sumber",
       "startDate": "Tanggal mulai",
       "endDate": "Tanggal akhir",
@@ -85,10 +87,15 @@
       "minmagnitude": "Magnitudo minimum",
       "maxmagnitude": "Magnitudo maksimum",
       "layer": "Lapisan GLIMS",
-      "bbox": "Batas geografis (bbox)",
+      "bbox": "Batas geografis",
       "dataset": "Kumpulan data EPA",
       "layerId": "Lapisan ArcGIS",
-      "where": "Filter ArcGIS (where)"
+      "where": "Filter atribut",
+      "date": "Tanggal",
+      "region": "Wilayah",
+      "uf": "Provinsi (UF)",
+      "severity": "Tingkat keparahan",
+      "group": "Kelompok"
     }
   },
   "statistics": {
@@ -113,6 +120,10 @@
     "spatialTitle": "Distribusi Spasial",
     "spatialText": "Gambar berikut menampilkan posisi setiap rekaman dalam proyeksi ekuirektangular (Plate Carrée), dengan garis acuan setiap 30 derajat. Selanjutnya, rekaman dikelompokkan menurut zona lintang.",
     "spatialCaption": "Distribusi spasial rekaman lapisan {{title}}.",
+    "spatialTextPolygons": "Gambar berikut menunjukkan area setiap peringatan INMET sebagai poligon, dalam warna resmi tingkat keparahan. Tabel berikutnya mengelompokkan peringatan menurut lintang titik pusat setiap area.",
+    "spatialCaptionPolygons": "Poligon peringatan cuaca INMET.",
+    "spatialTextImagery": "Gambar berikut menunjukkan anomali suhu permukaan laut pada {{date}}. Merah berarti air lebih hangat dari normal; biru berarti air lebih dingin.",
+    "spatialCaptionImagery": "Anomali suhu permukaan laut pada {{date}}.",
     "latitudeBand": "Zona lintang",
     "latitudeCaption": "Rekaman per zona lintang.",
     "bands": ["60° LU hingga 90° LU", "30° LU hingga 60° LU", "0° hingga 30° LU", "0° hingga 30° LS", "30° LS hingga 60° LS", "60° LS hingga 90° LS"],
@@ -129,7 +140,7 @@
   "records": {
     "title": "Rekaman",
     "text": "Tabel berikut mencantumkan {{count}} rekaman yang disertakan dalam laporan ini, sesuai urutan yang dikembalikan oleh sumber. Koordinat dalam derajat desimal (WGS 84) dan waktu dalam UTC.",
-    "remaining": "Total yang sesuai di sumber adalah {{total}} rekaman; untuk memperoleh sisanya, buat laporan baru dengan pergeseran (offset) atau filter yang lebih ketat.",
+    "remaining": "Total yang sesuai di sumber adalah {{total}} rekaman. Laporan ini hanya memuat sebagian; filter yang lebih ketat memungkinkan perincian sisanya.",
     "number": "No.",
     "dateTime": "Tanggal/waktu (UTC)",
     "latitude": "Lintang",
@@ -146,15 +157,15 @@
     "items": [
       {
         "question": "Bagaimana cara mengutip data ini?",
-        "answer": "Kutip sumber primer ({{source}}) sesuai dengan referensi pada Bagian 7 dan sebutkan BioScan sebagai platform akses, beserta tanggal pembuatan laporan ini."
+        "answer": "Kutip sumber primer ({{source}}) sesuai dengan referensi pada Bagian 7, beserta tanggal pembuatan laporan ini."
       },
       {
         "question": "Apakah laporan diperbarui secara otomatis?",
-        "answer": "Tidak. Laporan ini merupakan potret data pada saat pembuatannya. Untuk memperoleh versi terbaru, buat laporan baru melalui platform."
+        "answer": "Tidak. Laporan ini menampilkan data pada saat pembuatannya. Untuk versi terbaru, buat laporan baru."
       },
       {
         "question": "Bagaimana cara memperoleh data dalam format terbuka?",
-        "answer": "Kumpulan data yang sama dapat dikueri dalam format JSON melalui endpoint {{endpoint}} API BioScan, dengan parameter yang tercantum pada Bagian 2."
+        "answer": "Sumber primer menerbitkan data resmi. Portal {{portal}} dan referensi pada Bagian 7 dan 8 menunjukkan tempat untuk memeriksanya."
       }
     ]
   },
@@ -166,21 +177,20 @@
   },
   "appendix": {
     "label": "Lampiran A",
-    "title": "Kamus Bidang",
-    "text": "Bidang yang umum untuk semua lapisan dalam kontrak PontoGloboV1 dan bidang khusus sumber, yang tersedia pada objek detalhes setiap rekaman di API.",
-    "field": "Bidang",
+    "title": "Arti setiap informasi",
+    "text": "Tabel berikut menjelaskan kolom, peta, dan atribut data yang disertakan dalam laporan ini.",
+    "field": "Informasi",
     "description": "Deskripsi",
-    "contractCaption": "Bidang kontrak PontoGloboV1.",
-    "sourceCaption": "Bidang khusus sumber {{source}}.",
+    "contractCaption": "Kolom, peta, dan indikator laporan.",
+    "sourceCaption": "Atribut data sumber {{source}}.",
     "contract": {
-      "lat": "Lintang dalam derajat desimal (WGS 84), bernilai positif di belahan bumi utara.",
-      "lon": "Bujur dalam derajat desimal (WGS 84), bernilai positif di sebelah timur Greenwich.",
-      "tipo": "Pengenal logis lapisan tempat rekaman berada.",
-      "momento": "Tanggal dan waktu observasi dalam ISO 8601 (UTC); kosong jika sumber tidak mencantumkannya.",
-      "origem": "Nama sumber data yang menghasilkan rekaman.",
-      "idFonte": "Pengenal tetap rekaman di sumber asalnya.",
-      "severidade": "Skala tekstual atau numerik yang khas untuk setiap lapisan (lihat Bagian 3.2).",
-      "titulo": "Label rekaman yang mudah dibaca, jika tersedia."
+      "Tanggal/waktu": "Tanggal dan waktu rekaman, dalam UTC. Jika sumber tidak memberi tanggal, bidang ini kosong.",
+      "Lintang": "Lintang dalam derajat desimal (WGS 84), positif di belahan utara.",
+      "Bujur": "Bujur dalam derajat desimal (WGS 84), positif di timur Greenwich.",
+      "Tingkat keparahan": "Kelas yang dipakai pada tabel dan, bila ada, pada warna peta. Artinya bergantung pada sumber dan dijelaskan di bagian tingkat keparahan.",
+      "Identifikasi": "Nama atau label rekaman pada tabel.",
+      "Peta": "Gambar dengan posisi, area, atau citra data yang disertakan.",
+      "Pita lintang": "Mengelompokkan rekaman menurut lintang titik yang dipakai pada tabel."
     }
   },
   "layers": {
@@ -188,7 +198,7 @@
       "title": "Titik Panas Aktif (NASA FIRMS)",
       "description": [
         "Fire Information for Resource Management System (FIRMS) mendistribusikan, dalam waktu hampir nyata, deteksi api aktif dari sensor MODIS (satelit Terra dan Aqua, resolusi 1 km) dan VIIRS (satelit S-NPP, NOAA-20, dan NOAA-21, resolusi 375 m).",
-        "Setiap rekaman merupakan titik pusat piksel tempat algoritme deteksi mengidentifikasi anomali termal pada saat satelit melintas. BioScan menyinkronkan data ini secara berkala dan menyimpannya di MongoDB, tempat laporan ini diekstraksi."
+        "Setiap rekaman sesuai dengan pusat piksel tempat algoritme deteksi mengidentifikasi anomali termal pada saat satelit melintas. Pada peta dan tabel, setiap titik menandai pusat itu, beserta tanggal lintasan dan keyakinan deteksi."
       ],
       "severity": "Tingkat kepercayaan deteksi. Produk VIIRS menggunakan kelas l (rendah), n (nominal), dan h (tinggi); produk MODIS menggunakan nilai 0 hingga 100%, yang di sini dikelompokkan menjadi rendah (di bawah 30), nominal (30 hingga 79), dan tinggi (mulai 80). Jika tingkat kepercayaan tidak tersedia, digunakan daya radiatif api (FRP).",
       "severityLabels": {
@@ -245,7 +255,7 @@
     "sismo": {
       "title": "Peristiwa Seismik (USGS)",
       "description": [
-        "Peristiwa seismik dikueri sesuai permintaan dari katalog ComCat, yang dikelola oleh Advanced National Seismic System (ANSS) dari Survei Geologi Amerika Serikat (USGS), melalui layanan FDSN Event Web Service.",
+        "Peristiwa seismik berasal dari katalog ComCat, yang dikelola oleh Advanced National Seismic System (ANSS) dari United States Geological Survey (USGS).",
         "Setiap rekaman merupakan perkiraan episentrum suatu peristiwa, disertai magnitudo, kedalaman hiposentrum, dan status peninjauan."
       ],
       "severity": "Magnitudo peristiwa. Skalanya bergantung pada bidang magType (misalnya Mw, ml, mb, atau md) dan telah dikelompokkan ke dalam kelas intensitas yang lazim.",
@@ -276,7 +286,7 @@
         },
         {
           "title": "Rentang waktu yang dikueri",
-          "text": "Tanpa filter tanggal, layanan mengembalikan peristiwa terbaru yang diurutkan berdasarkan waktu, dibatasi pada jumlah rekaman yang diminta."
+          "text": "Tanpa filter tanggal, peristiwa yang disertakan adalah yang terbaru, diurutkan berdasarkan waktu dan dibatasi pada jumlah rekaman yang ditampilkan."
         }
       ],
       "sites": [
@@ -295,7 +305,7 @@
       "title": "Kejadian Spesies Terancam (GBIF)",
       "description": [
         "Global Biodiversity Information Facility (GBIF) menghimpun rekaman kejadian spesies yang dipublikasikan oleh museum, herbarium, program pemantauan, dan sains warga di seluruh dunia.",
-        "BioScan menyinkronkan setiap minggu kejadian bergeoreferensi dari spesies yang tergolong dalam kategori terancam Daftar Merah IUCN dan menyimpannya di MongoDB, tempat laporan ini diekstraksi."
+        "Setiap rekaman adalah kemunculan spesies yang bergeoreferensi. Tingkat keparahan menunjukkan kategori Daftar Merah IUCN yang terkait dengan spesies itu."
       ],
       "severity": "Kategori Daftar Merah IUCN yang dikaitkan dengan spesies dalam indeks GBIF: EX (punah), EW (punah di alam liar), CR (kritis), EN (genting), VU (rentan), NT (hampir terancam), LC (risiko rendah), dan DD (kurang data).",
       "severityLabels": {
@@ -343,8 +353,8 @@
     "lixo_marinho": {
       "title": "Pengamatan Sampah Laut (EPA Wilayah 9)",
       "description": [
-        "Wilayah 9 Badan Perlindungan Lingkungan Amerika Serikat (EPA) memublikasikan survei sampah laut untuk pesisir Pasifik (California, Hawaii, dan wilayah terkait) melalui layanan ArcGIS REST.",
-        "Data dikueri sesuai permintaan oleh BioScan, dan setiap rekaman merupakan titik pengamatan atau pengambilan sampel sampah."
+        "Wilayah 9 Badan Perlindungan Lingkungan Amerika Serikat (EPA) menerbitkan survei sampah laut untuk pantai Pasifik (California, Hawaii, dan wilayah terkait).",
+        "Setiap rekaman sesuai dengan titik pengamatan atau pengambilan sampel sampah, beserta kategori atau jenis sampah yang dilaporkan dalam survei."
       ],
       "severity": "Kategori atau jenis sampah yang dilaporkan oleh survei (bidang Debris_Cat atau Debris_Type).",
       "acronyms": {
@@ -379,7 +389,7 @@
       "title": "Inventaris Gletser (GLIMS)",
       "description": [
         "Global Land Ice Measurements from Space (GLIMS) mengelola inventaris global garis batas gletser yang diturunkan dari citra satelit dan survei lapangan, yang di-hosting oleh National Snow and Ice Data Center (NSIDC).",
-        "BioScan mengueri garis batas sesuai permintaan dan merepresentasikan setiap gletser dengan perkiraan sentroid garis batas luarnya."
+        "Setiap gletser diwakili oleh titik pusat perkiraan dari garis luarnya. Tabel dan peta memakai titik itu."
       ],
       "severity": "Tidak berlaku: rekaman gletser tidak memiliki skala tingkat keparahan.",
       "acronyms": {
@@ -399,7 +409,7 @@
         },
         {
           "title": "Volume yang dikueri",
-          "text": "Kueri dibatasi oleh batas geografis dan jumlah fitur yang diminta, sehingga tidak selalu mencakup seluruh inventaris."
+          "text": "Himpunan yang disertakan dibatasi oleh batas geografis dan jumlah gletser yang ditampilkan, dan mungkin tidak mencakup seluruh inventaris."
         }
       ],
       "sites": [
@@ -413,6 +423,80 @@
         "status": "Status rekaman di basis data GLIMS.",
         "src_date": "Tanggal citra atau survei asal."
       }
+    },
+    "aviso_inmet": {
+      "title": "Peringatan Cuaca (INMET)",
+      "description": [
+        "Institut Meteorologi Nasional Brasil (INMET) menerbitkan peringatan resmi kondisi cuaca buruk di Brasil. Setiap peringatan memuat jenis peristiwa, tingkat keparahan, masa berlaku, negara bagian yang tercakup, dan area yang diliputi.",
+        "Dalam laporan ini, peta sampul dan gambar spasial menggambar area itu sebagai poligon, dalam warna resmi tingkat keparahan. Tabel rekaman mencantumkan satu peringatan per baris, dengan awal masa berlaku, titik pusat perkiraan area, tingkat keparahan, dan nama peristiwa."
+      ],
+      "severity": "Setiap peringatan memiliki salah satu dari tiga tingkat resmi: bahaya potensial, bahaya, atau bahaya besar. Pada peta, poligon berwarna kuning untuk bahaya potensial, jingga untuk bahaya, dan merah untuk bahaya besar.",
+      "severityLabels": {
+        "potential_danger": "Bahaya potensial",
+        "danger": "Bahaya",
+        "great_danger": "Bahaya besar"
+      },
+      "acronyms": {
+        "INMET": "Instituto Nacional de Meteorologia",
+        "UF": "Satuan federasi Brasil",
+        "UTC": "Waktu Universal Terkoordinasi",
+        "WGS 84": "World Geodetic System 1984"
+      },
+      "limitations": [
+        {
+          "title": "Sentroid perkiraan",
+          "text": "Peta menunjukkan poligon lengkap setiap peringatan. Lintang, bujur, dan pita lintang memakai titik pusat perkiraan area itu, dari rata-rata titik sudut garis luar. Pada area yang tidak beraturan, titik itu dapat bergeser."
+        },
+        {
+          "title": "Masa berlaku peringatan",
+          "text": "Laporan mencantumkan peringatan yang berlaku pada saat pembuatan. Tanggal dan waktu pada tabel adalah awal masa berlaku; akhir setiap peringatan ada pada atribut sumber."
+        }
+      ],
+      "sites": [
+        "Portal resmi peringatan meteorologi.",
+        "Portal kelembagaan INMET."
+      ],
+      "details": {
+      "Peristiwa": "Jenis peristiwa cuaca. Ini nama yang ditampilkan pada kolom identifikasi.",
+      "Tingkat keparahan": "Tingkat resmi peringatan: bahaya potensial, bahaya, atau bahaya besar.",
+      "Negara bagian": "Negara bagian Brasil yang tercakup peringatan.",
+      "Wilayah": "Wilayah Brasil yang terkait dengan peringatan.",
+      "Awal": "Awal masa berlaku, dalam UTC. Ini tanggal dan waktu pada tabel rekaman.",
+      "Akhir": "Akhir masa berlaku peringatan, dalam UTC.",
+      "Warna": "Warna resmi poligon pada peta.",
+      "Berlaku": "Menunjukkan apakah peringatan masih berlaku."
+    }
+    },
+    "anomalia_sst": {
+      "title": "Anomali Suhu Permukaan Laut (NASA GIBS)",
+      "description": [
+        "Anomali harian suhu permukaan laut, yang diterbitkan NASA dari analisis MUR proyek GHRSST, menunjukkan seberapa lebih hangat atau lebih dingin air dibanding normal.",
+        "Peta dalam laporan ini mencakup tanggal yang dipilih, di atas benua. Merah berarti air lebih hangat dari normal; biru berarti air lebih dingin. Lapisan ini tidak memiliki rekaman titik."
+      ],
+      "severity": "Tidak berlaku: lapisan ini adalah citra anomali berkelanjutan dan tidak memiliki catatan dengan skala keparahan.",
+      "acronyms": {
+        "GIBS": "Global Imagery Browse Services",
+        "GHRSST": "Group for High Resolution Sea Surface Temperature",
+        "MUR": "Multi-scale Ultra-high Resolution",
+        "SST": "Sea Surface Temperature (suhu permukaan laut)",
+        "UTC": "Waktu Universal Terkoordinasi",
+        "WMTS": "Web Map Tile Service"
+      },
+      "limitations": [
+        {
+          "title": "Lapisan citra",
+          "text": "Tidak ada titik individu. Laporan menampilkan peta anomali untuk tanggal yang dipilih."
+        },
+        {
+          "title": "Ketersediaan tanggal",
+          "text": "Analisis harian dapat tertinggal dari kalender. Jika tidak ada tanggal yang dipilih, laporan memakai hari sebelumnya, dalam UTC."
+        }
+      ],
+      "sites": [
+        "Dokumentasi citra NASA GIBS.",
+        "Penampil NASA Worldview, termasuk anomali suhu permukaan laut."
+      ],
+      "details": {}
     }
   }
 }

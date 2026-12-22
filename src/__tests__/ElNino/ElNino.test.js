@@ -194,6 +194,25 @@ describe('ElNino Module - Integration Tests (Real NOAA CPC / PSL / Open-Meteo / 
     });
   });
 
+  test('GET /api/enso/alerts/geometry returns INMET polygons from cache', async () => {
+    const response = await request(app).get('/api/enso/alerts/geometry');
+    const list = await request(app).get('/api/enso/alerts');
+
+    expect(response.status).toBe(200);
+    expect(response.body.type).toBe('FeatureCollection');
+    expect(response.body.count).toBe(response.body.features.length);
+    expect(response.body.features.length).toBeGreaterThan(0);
+    response.body.features.forEach((feature) => {
+      expect(feature.type).toBe('Feature');
+      expect(feature.geometry).toEqual(expect.objectContaining({ type: expect.any(String) }));
+      expect(feature.properties.alertId).toEqual(expect.any(Number));
+      expect(feature.properties.color).toMatch(/^#/);
+    });
+    list.body.alerts.forEach((alert) => {
+      expect(alert).not.toHaveProperty('geometry');
+    });
+  });
+
   test('GET /api/enso/sync-status reports each task and the quota usage', async () => {
     const response = await request(app).get('/api/enso/sync-status');
 
@@ -215,6 +234,7 @@ describe('ElNino Module - Integration Tests (Real NOAA CPC / PSL / Open-Meteo / 
     expect((await request(app).get('/api/enso/brazil-outlook?region=unknown')).status).toBe(400);
     expect((await request(app).get('/api/enso/alerts?uf=sp')).status).toBe(400);
     expect((await request(app).get('/api/enso/alerts?severity=unknown')).status).toBe(400);
+    expect((await request(app).get('/api/enso/alerts/geometry?region=unknown')).status).toBe(400);
     expect((await request(app).get('/api/enso/signals?days=11')).status).toBe(400);
     expect((await request(app).get('/api/enso/news?limit=0')).status).toBe(400);
     expect((await request(app).get('/api/enso/news?limit=31')).status).toBe(400);

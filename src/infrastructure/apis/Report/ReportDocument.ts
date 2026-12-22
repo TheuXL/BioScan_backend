@@ -1,4 +1,3 @@
-import { GLOBE_SCHEMA_VERSION } from '../Globe/GlobeTypes';
 import { resolveContractFields } from './ReportCatalog';
 import type { ReportLocale } from './ReportLocale';
 import { ReportPdfLayout, type ReportTableColumn } from './ReportPdfLayout';
@@ -66,8 +65,12 @@ export class ReportDocument {
 
   private formatSeverity(value: string | number | null): string {
     if (value === null || value === undefined || String(value).trim() === '') return '-';
+    const raw = String(value).trim();
+    const labels = this.input.catalog.severidadeRotulos;
+    const label = labels?.[raw] ?? labels?.[raw.toLowerCase()] ?? labels?.[raw.toUpperCase()];
+    if (label) return label;
     if (typeof value === 'number') return this.locale.formatNumber(value);
-    return value;
+    return raw;
   }
 
   private section(level: number, title: string): void {
@@ -102,7 +105,12 @@ export class ReportDocument {
     });
     doc.moveDown(1.2);
 
-    layout.worldMap(response.pontos, catalog.cor, { width: layout.contentWidth });
+    layout.worldMap(response.pontos, catalog.cor, {
+      width: layout.contentWidth,
+      overlay: this.input.mapImage,
+      polygons: this.input.alertPolygons,
+      maxHeight: this.input.alertPolygons?.length ? 250 : undefined
+    });
     doc.moveDown(1.2);
 
     const line = (text: string, font: 'regular' | 'italic' = 'regular'): void => {
@@ -122,7 +130,7 @@ export class ReportDocument {
 
   private renderFrontMatter(): void {
     const { layout } = this;
-    const { catalog, layerId, stats, generatedAt } = this.input;
+    const { catalog, stats, generatedAt } = this.input;
 
     layout.centeredTitle(this.t('frontMatter.technicalInfo'));
     layout.table(
@@ -132,9 +140,7 @@ export class ReportDocument {
       ],
       [
         [this.t('frontMatter.primarySource'), `${catalog.fonte} - ${catalog.instituicao}`],
-        [this.t('frontMatter.sourcePortal'), catalog.portal],
-        [this.t('frontMatter.endpoint'), `${catalog.endpoint} (PontoGloboV1, schema ${GLOBE_SCHEMA_VERSION})`],
-        [this.t('frontMatter.pdfReport'), `/api/reports/${layerId}/pdf`]
+        [this.t('frontMatter.sourcePortal'), catalog.portal]
       ]
     );
 
@@ -168,12 +174,21 @@ export class ReportDocument {
     );
 
     layout.doc.moveDown(3);
+    const coverDate = this.input.filters.find(([label]) => label === this.t('query.labels.date'))?.[1];
     layout.paragraph(
-      this.t('frontMatter.coverNote', {
-        count: this.locale.formatInteger(stats.total),
-        title: catalog.titulo,
-        period: this.periodText
-      }),
+      this.input.mapImage && coverDate
+        ? this.t('frontMatter.coverNoteImagery', { date: coverDate, title: catalog.titulo })
+        : this.input.alertPolygons?.length
+          ? this.t('frontMatter.coverNotePolygons', {
+              count: this.locale.formatInteger(stats.total),
+              title: catalog.titulo,
+              period: this.periodText
+            })
+          : this.t('frontMatter.coverNote', {
+              count: this.locale.formatInteger(stats.total),
+              title: catalog.titulo,
+              period: this.periodText
+            }),
       { font: 'italic', size: 10, align: 'left' }
     );
   }
@@ -207,12 +222,9 @@ export class ReportDocument {
     const { catalog, stats, filters, generatedAt } = this.input;
 
     this.section(0, this.t('query.title'));
-    layout.paragraph(
-      this.t('query.text', { endpoint: catalog.endpoint, date: formatGeneratedAt(generatedAt) })
-    );
+    layout.paragraph(this.t('query.text', { date: formatGeneratedAt(generatedAt) }));
     const rows: string[][] = [
       [this.t('query.layer'), catalog.titulo],
-      [this.t('query.endpoint'), catalog.endpoint],
       ...filters,
       [this.t('query.included'), locale.formatInteger(stats.total)]
     ];
@@ -274,17 +286,42 @@ export class ReportDocument {
     });
 
     this.section(1, this.t('statistics.spatialTitle'));
-    layout.paragraph(this.t('statistics.spatialText'));
-    layout.worldMap(response.pontos, catalog.cor, {
-      width: layout.contentWidth - 24,
-      labels: true,
-      caption: this.t('statistics.spatialCaption', { title: catalog.titulo })
-    });
-    layout.table(
-      [{ ...countColumns[0], header: this.t('statistics.latitudeBand') }, countColumns[1], countColumns[2]],
-      this.countRows(stats.latitudeBands, stats.total),
-      { caption: this.t('statistics.latitudeCaption') }
-    );
+    if (this.input.mapImage) {
+      const mapDate = this.input.filters.find(([label]) => label === this.t('query.labels.date'))?.[1] ?? '';
+      layout.paragraph(this.t('statistics.spatialTextImagery', { date: mapDate }));
+      layout.worldMap(response.pontos, catalog.cor, {
+        width: layout.contentWidth - 24,
+        labels: true,
+        overlay: this.input.mapImage,
+        caption: this.t('statistics.spatialCaptionImagery', { title: catalog.titulo, date: mapDate })
+      });
+    } else if (this.input.alertPolygons?.length) {
+      layout.paragraph(this.t('statistics.spatialTextPolygons'));
+      layout.worldMap(response.pontos, catalog.cor, {
+        width: layout.contentWidth - 24,
+        labels: true,
+        polygons: this.input.alertPolygons,
+        maxHeight: 320,
+        caption: this.t('statistics.spatialCaptionPolygons')
+      });
+      layout.table(
+        [{ ...countColumns[0], header: this.t('statistics.latitudeBand') }, countColumns[1], countColumns[2]],
+        this.countRows(stats.latitudeBands, stats.total),
+        { caption: this.t('statistics.latitudeCaption') }
+      );
+    } else {
+      layout.paragraph(this.t('statistics.spatialText'));
+      layout.worldMap(response.pontos, catalog.cor, {
+        width: layout.contentWidth - 24,
+        labels: true,
+        caption: this.t('statistics.spatialCaption', { title: catalog.titulo })
+      });
+      layout.table(
+        [{ ...countColumns[0], header: this.t('statistics.latitudeBand') }, countColumns[1], countColumns[2]],
+        this.countRows(stats.latitudeBands, stats.total),
+        { caption: this.t('statistics.latitudeCaption') }
+      );
+    }
 
     this.section(1, this.t('statistics.temporalTitle'));
     if (stats.temporal.rows.length === 0) {
@@ -326,8 +363,8 @@ export class ReportDocument {
         { header: this.t('records.dateTime'), width: 90 },
         { header: this.t('records.latitude'), width: 58, align: 'right' },
         { header: this.t('records.longitude'), width: 62, align: 'right' },
-        { header: this.t('records.severity'), width: 62 },
-        { header: this.t('records.identification'), width: 145 }
+        { header: this.t('records.severity'), width: 78, wrap: true },
+        { header: this.t('records.identification'), width: 129 }
       ],
       response.pontos.map((p, i) => [
         String(i + 1),
@@ -356,7 +393,7 @@ export class ReportDocument {
     this.section(0, this.t('faq.title'));
     const faq = this.locale.object<{ question: string; answer: string }[]>('faq.items', {
       source: catalog.fonte,
-      endpoint: catalog.endpoint
+      portal: catalog.portal
     });
     for (const { question, answer } of faq) {
       layout.paragraph(question, { font: 'bold', spacing: 0.2 });

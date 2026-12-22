@@ -13,7 +13,7 @@
     "source": "Datenquelle: {{source}}"
   },
   "frontMatter": {
-    "technicalInfo": "Technische Informationen",
+    "technicalInfo": "Angaben zum Bericht",
     "topic": "Thema",
     "reference": "Referenz",
     "primarySource": "Primärquelle",
@@ -29,6 +29,8 @@
     "description": "Beschreibung",
     "historyEntry": "Bericht automatisch von BioScan erstellt am {{date}}.",
     "coverNote": "Titelbild: räumliche Verteilung von {{count}} Datensätzen des Layers {{title}}{{period}}.",
+    "coverNotePolygons": "Titelbild: Polygone von {{count}} Warnungen des Layers {{title}}{{period}}.",
+    "coverNoteImagery": "Titelbild: Anomalie der Meeresoberflächentemperatur am {{date}}, aus dem Layer {{title}}.",
     "period": ", von {{start}} bis {{end}}"
   },
   "layout": {
@@ -41,13 +43,13 @@
   },
   "introduction": {
     "title": "Einleitung",
-    "text": "Dieses Dokument fasst die von der Plattform BioScan bereitgestellten Daten des Layers {{title}} zusammen. Es soll dem Nutzer einen konsolidierten Überblick über die abgefragten Datensätze, die Quelle, die sie erzeugt hat, sowie die bei ihrer Interpretation zu berücksichtigenden Einschränkungen bieten.",
+    "text": "Dieses Dokument stellt die zum Download gewählten Daten von {{title}} dar. Es erklärt die Quelle, die Bedeutung jeder Karte, Tabelle und jedes Indikators sowie die Hinweise zur Lesart.",
     "aboutTitle": "Über BioScan",
     "aboutText": "BioScan ist eine Plattform für Umweltmonitoring, die öffentliche wissenschaftliche Datenquellen zu Bränden, Erdbeben, Biodiversität, Ozeanen und Eis integriert und auf einem interaktiven Globus darstellt. Alle Layer werden im Vertrag PontoGloboV1 normalisiert, sodass unterschiedliche Quellen anhand derselben Felder für Position, Zeit, Herkunft und Schweregrad verglichen werden können.",
     "sourceTitle": "Datenquelle",
     "terminologyTitle": "Terminologie",
     "recordTitle": "Datensatz",
-    "recordText": "Jede Zeile dieses Berichts ist ein Datensatz: eine georeferenzierte Beobachtung, die von der Quelle erzeugt und von BioScan normalisiert wurde.",
+    "recordText": "Jede Zeile der Datensatztabelle ist ein Element der in diesem Bericht enthaltenen Daten.",
     "severityTitle": "Schweregrad",
     "timeTitle": "Zeitpunkt",
     "timeText": "Zeitpunkt der Beobachtung, angegeben in Koordinierter Weltzeit (UTC). Gibt die Quelle kein Datum an, bleibt das Feld leer.",
@@ -55,8 +57,8 @@
     "coordinatesText": "Geografische Breite und Länge in Dezimalgrad, im Datum WGS 84."
   },
   "query": {
-    "title": "Abfrageparameter",
-    "text": "Die Datensätze wurden am {{date}} über den Endpunkt {{endpoint}} der BioScan-API abgerufen. Die folgende Tabelle fasst die auf die Abfrage angewandten Parameter zusammen.",
+    "title": "Gewählte Daten",
+    "text": "Dieser Bericht fasst die am {{date}} ausgewählten Daten zusammen. Die folgende Tabelle zeigt den enthaltenen Bestand und die verwendeten Filter.",
     "parameter": "Parameter",
     "value": "Wert",
     "layer": "Layer",
@@ -64,10 +66,10 @@
     "included": "Enthaltene Datensätze",
     "totalMatching": "Gesamtzahl der Treffer in der Quelle",
     "generatedAt": "Erstellt am",
-    "caption": "Auf die Abfrage angewandte Parameter.",
+    "caption": "Enthaltener Bestand und verwendete Filter.",
     "labels": {
       "limit": "Maximale Anzahl an Datensätzen",
-      "offset": "Versatz (offset)",
+      "offset": "Versatz",
       "source": "Sensor / Quelle",
       "startDate": "Startdatum",
       "endDate": "Enddatum",
@@ -85,10 +87,15 @@
       "minmagnitude": "Minimale Magnitude",
       "maxmagnitude": "Maximale Magnitude",
       "layer": "GLIMS-Layer",
-      "bbox": "Geografischer Ausschnitt (bbox)",
+      "bbox": "Geografischer Ausschnitt",
       "dataset": "EPA-Datensatz",
       "layerId": "ArcGIS-Layer",
-      "where": "ArcGIS-Filter (where)"
+      "where": "Attributfilter",
+      "date": "Datum",
+      "region": "Region",
+      "uf": "Bundesstaat (UF)",
+      "severity": "Schweregrad",
+      "group": "Gruppe"
     }
   },
   "statistics": {
@@ -113,6 +120,10 @@
     "spatialTitle": "Räumliche Verteilung",
     "spatialText": "Die folgende Abbildung zeigt die Position jedes Datensatzes in einer äquirektangulären Projektion (Plate Carrée) mit Bezugslinien im Abstand von 30 Grad. Anschließend werden die Datensätze nach Breitenzonen gruppiert.",
     "spatialCaption": "Räumliche Verteilung der Datensätze des Layers {{title}}.",
+    "spatialTextPolygons": "Die folgende Abbildung zeigt die Fläche jeder INMET-Warnung als Polygon in der amtlichen Farbe der Schwere. Die folgende Tabelle gruppiert die Warnungen nach der Breite des Mittelpunkts jeder Fläche.",
+    "spatialCaptionPolygons": "Polygone der amtlichen INMET-Wetterwarnungen.",
+    "spatialTextImagery": "Die folgende Abbildung zeigt die Anomalie der Meeresoberflächentemperatur am {{date}}. Rot bedeutet wärmeres Wasser als normal; Blau bedeutet kühleres Wasser.",
+    "spatialCaptionImagery": "Anomalie der Meeresoberflächentemperatur am {{date}}.",
     "latitudeBand": "Breitenzone",
     "latitudeCaption": "Datensätze nach Breitenzone.",
     "bands": ["60° N bis 90° N", "30° N bis 60° N", "0° bis 30° N", "0° bis 30° S", "30° S bis 60° S", "60° S bis 90° S"],
@@ -129,7 +140,7 @@
   "records": {
     "title": "Datensätze",
     "text": "Die folgende Tabelle listet die {{count}} in diesem Bericht enthaltenen Datensätze in der von der Quelle zurückgegebenen Reihenfolge auf. Koordinaten in Dezimalgrad (WGS 84), Zeitangaben in UTC.",
-    "remaining": "Die Gesamtzahl der Treffer in der Quelle beträgt {{total}} Datensätze; um die übrigen zu erhalten, erstellen Sie einen neuen Bericht mit Versatz (offset) oder engeren Filtern.",
+    "remaining": "Die passende Gesamtzahl an der Quelle beträgt {{total}} Datensätze. Dieser Bericht enthält nur einen Teil davon; engere Filter erlauben es, den Rest zu vertiefen.",
     "number": "Nr.",
     "dateTime": "Datum/Uhrzeit (UTC)",
     "latitude": "Breite",
@@ -146,15 +157,15 @@
     "items": [
       {
         "question": "Wie sind diese Daten zu zitieren?",
-        "answer": "Zitieren Sie die Primärquelle ({{source}}) gemäß den Referenzen in Abschnitt 7 und nennen Sie BioScan als Zugangsplattform zusammen mit dem Erstellungsdatum dieses Berichts."
+        "answer": "Zitieren Sie die Primärquelle ({{source}}) gemäß den Referenzen in Abschnitt 7 zusammen mit dem Erstellungsdatum dieses Berichts."
       },
       {
         "question": "Wird der Bericht automatisch aktualisiert?",
-        "answer": "Nein. Der Bericht ist eine Momentaufnahme der Daten zum Zeitpunkt der Erstellung. Um die aktuellste Version zu erhalten, erstellen Sie über die Plattform einen neuen Bericht."
+        "answer": "Nein. Der Bericht zeigt die Daten zum Zeitpunkt der Erstellung. Für die aktuellste Fassung erstellen Sie einen neuen Bericht."
       },
       {
         "question": "Wie erhalte ich die Daten in einem offenen Format?",
-        "answer": "Derselbe Datenbestand kann als JSON über den Endpunkt {{endpoint}} der BioScan-API mit den in Abschnitt 2 aufgeführten Parametern abgefragt werden."
+        "answer": "Die Primärquelle veröffentlicht die amtlichen Daten. Das Portal {{portal}} und die Referenzen in den Abschnitten 7 und 8 zeigen, wo sie eingesehen werden können."
       }
     ]
   },
@@ -166,21 +177,20 @@
   },
   "appendix": {
     "label": "Anhang A",
-    "title": "Feldverzeichnis",
-    "text": "Felder, die allen Layern des Vertrags PontoGloboV1 gemeinsam sind, sowie quellenspezifische Felder, die im Objekt detalhes jedes Datensatzes in der API verfügbar sind.",
-    "field": "Feld",
+    "title": "Bedeutung jeder Angabe",
+    "text": "Die folgenden Tabellen erklären die Spalten, die Karte und die Attribute der in diesem Bericht enthaltenen Daten.",
+    "field": "Angabe",
     "description": "Beschreibung",
-    "contractCaption": "Felder des Vertrags PontoGloboV1.",
-    "sourceCaption": "Spezifische Felder der Quelle {{source}}.",
+    "contractCaption": "Spalten, Karte und Indikatoren des Berichts.",
+    "sourceCaption": "Attribute der Daten der Quelle {{source}}.",
     "contract": {
-      "lat": "Geografische Breite in Dezimalgrad (WGS 84), positiv auf der Nordhalbkugel.",
-      "lon": "Geografische Länge in Dezimalgrad (WGS 84), positiv östlich von Greenwich.",
-      "tipo": "Logische Kennung des Layers, zu dem der Datensatz gehört.",
-      "momento": "Datum und Uhrzeit der Beobachtung in ISO 8601 (UTC); leer, wenn die Quelle keine Angabe macht.",
-      "origem": "Name der Datenquelle, die den Datensatz erzeugt hat.",
-      "idFonte": "Stabile Kennung des Datensatzes in der Ursprungsquelle.",
-      "severidade": "Layerspezifische textuelle oder numerische Skala (siehe Abschnitt 3.2).",
-      "titulo": "Lesbare Bezeichnung des Datensatzes, sofern verfügbar."
+      "Datum/Uhrzeit": "Datum und Uhrzeit des Datensatzes, in UTC. Wenn die Quelle kein Datum angibt, bleibt das Feld leer.",
+      "Breite": "Breite in Dezimalgrad (WGS 84), positiv auf der Nordhalbkugel.",
+      "Länge": "Länge in Dezimalgrad (WGS 84), positiv östlich von Greenwich.",
+      "Schweregrad": "Klasse in den Tabellen und, falls vorhanden, in der Kartenfarbe. Die Bedeutung hängt von der Quelle ab und wird im Abschnitt Schweregrad erklärt.",
+      "Kennzeichnung": "Name oder Bezeichnung des Datensatzes in der Tabelle.",
+      "Karte": "Abbildung mit Position, Fläche oder Bild der enthaltenen Daten.",
+      "Breitenband": "Gruppiert die Datensätze nach der Breite des in der Tabelle verwendeten Punkts."
     }
   },
   "layers": {
@@ -188,7 +198,7 @@
       "title": "Aktive Feuerherde (NASA FIRMS)",
       "description": [
         "Das Fire Information for Resource Management System (FIRMS) stellt nahezu in Echtzeit die Detektionen aktiver Feuer der Sensoren MODIS (Satelliten Terra und Aqua, Auflösung 1 km) und VIIRS (Satelliten S-NPP, NOAA-20 und NOAA-21, Auflösung 375 m) bereit.",
-        "Jeder Datensatz entspricht dem Mittelpunkt eines Pixels, in dem der Detektionsalgorithmus zum Zeitpunkt des Satellitenüberflugs eine thermische Anomalie erkannt hat. BioScan synchronisiert diese Daten regelmäßig und speichert sie in MongoDB, woraus dieser Bericht erstellt wurde."
+        "Jeder Datensatz entspricht dem Mittelpunkt eines Pixels, in dem der Detektionsalgorithmus zum Zeitpunkt des Satellitenüberflugs eine thermische Anomalie erkannt hat. Auf der Karte und in der Tabelle markiert jeder Punkt diesen Mittelpunkt, mit dem Datum des Überflugs und der Detektionssicherheit."
       ],
       "severity": "Konfidenzniveau der Detektion. Die VIIRS-Produkte verwenden die Klassen l (niedrig), n (nominal) und h (hoch); die MODIS-Produkte verwenden einen Wert von 0 bis 100 %, der hier in niedrig (unter 30), nominal (30 bis 79) und hoch (ab 80) gruppiert ist. Fehlt die Konfidenz, wird die Feuerstrahlungsleistung (FRP) verwendet.",
       "severityLabels": {
@@ -245,7 +255,7 @@
     "sismo": {
       "title": "Seismische Ereignisse (USGS)",
       "description": [
-        "Die seismischen Ereignisse werden bei Bedarf über den Dienst FDSN Event Web Service aus dem Katalog ComCat abgefragt, der vom Advanced National Seismic System (ANSS) des Geologischen Dienstes der Vereinigten Staaten (USGS) gepflegt wird.",
+        "Die seismischen Ereignisse stammen aus dem Katalog ComCat, geführt vom Advanced National Seismic System (ANSS) des United States Geological Survey (USGS).",
         "Jeder Datensatz entspricht dem geschätzten Epizentrum eines Ereignisses, ergänzt um Magnitude, Hypozentrumstiefe und Revisionsstatus."
       ],
       "severity": "Magnitude des Ereignisses. Die Skala hängt vom Feld magType ab (zum Beispiel Mw, ml, mb oder md) und wurde in übliche Stärkeklassen gruppiert.",
@@ -276,7 +286,7 @@
         },
         {
           "title": "Abgefragtes Zeitfenster",
-          "text": "Ohne Datumsfilter liefert der Dienst die jüngsten Ereignisse nach Zeit sortiert, begrenzt auf die angeforderte Anzahl an Datensätzen."
+          "text": "Ohne Datumsfilter sind die enthaltenen Ereignisse die jüngsten, nach Zeit sortiert und auf die gezeigte Anzahl an Datensätzen begrenzt."
         }
       ],
       "sites": [
@@ -295,7 +305,7 @@
       "title": "Vorkommen bedrohter Arten (GBIF)",
       "description": [
         "Die Global Biodiversity Information Facility (GBIF) aggregiert Artvorkommensdaten, die von Museen, Herbarien, Monitoringprogrammen und Citizen-Science-Projekten weltweit veröffentlicht werden.",
-        "BioScan synchronisiert wöchentlich die georeferenzierten Vorkommen von Arten, die in Gefährdungskategorien der Roten Liste der IUCN eingestuft sind, und speichert sie in MongoDB, woraus dieser Bericht erstellt wurde."
+        "Jeder Datensatz ist ein georeferenzierter Nachweis einer Art. Der Schweregrad gibt die Kategorie der Roten Liste der IUCN an, die dieser Art zugeordnet ist."
       ],
       "severity": "Kategorie der Roten Liste der IUCN, die der Art im GBIF-Index zugeordnet ist: EX (ausgestorben), EW (in der Natur ausgestorben), CR (vom Aussterben bedroht), EN (stark gefährdet), VU (gefährdet), NT (potenziell gefährdet), LC (nicht gefährdet) und DD (ungenügende Datengrundlage).",
       "severityLabels": {
@@ -343,8 +353,8 @@
     "lixo_marinho": {
       "title": "Beobachtungen von Meeresmüll (EPA Region 9)",
       "description": [
-        "Die Region 9 der Umweltschutzbehörde der Vereinigten Staaten (EPA) veröffentlicht Erhebungen zu Meeresabfällen an der Pazifikküste (Kalifornien, Hawaii und zugehörige Territorien) über ArcGIS REST-Dienste.",
-        "Die Daten werden von BioScan bei Bedarf abgefragt; jeder Datensatz entspricht einem Beobachtungs- oder Probenahmepunkt von Müll."
+        "Die Region 9 der United States Environmental Protection Agency (EPA) veröffentlicht Erhebungen zu Meeresmüll für die Pazifikküste (Kalifornien, Hawaii und zugehörige Territorien).",
+        "Jeder Datensatz entspricht einem Beobachtungs- oder Probenahmepunkt von Müll, mit der in der Erhebung angegebenen Kategorie oder Art des Mülls."
       ],
       "severity": "Kategorie oder Art des Abfalls gemäß Erhebung (Felder Debris_Cat oder Debris_Type).",
       "acronyms": {
@@ -379,7 +389,7 @@
       "title": "Gletscherinventar (GLIMS)",
       "description": [
         "Global Land Ice Measurements from Space (GLIMS) pflegt ein globales Inventar von Gletscherumrissen, die aus Satellitenbildern und Feldaufnahmen abgeleitet werden, und wird vom National Snow and Ice Data Center (NSIDC) bereitgestellt.",
-        "BioScan fragt die Umrisse bei Bedarf ab und stellt jeden Gletscher durch den ungefähren Schwerpunkt seines äußeren Umrisses dar."
+        "Jeder Gletscher wird durch den ungefähren Mittelpunkt seines äußeren Umrisses dargestellt. Tabelle und Karte verwenden diesen Punkt."
       ],
       "severity": "Nicht zutreffend: Gletscherdatensätze besitzen keine Schweregradskala.",
       "acronyms": {
@@ -399,7 +409,7 @@
         },
         {
           "title": "Abgefragter Umfang",
-          "text": "Die Abfrage ist durch den geografischen Ausschnitt und die angeforderte Anzahl an Objekten begrenzt und deckt daher nicht zwingend das gesamte Inventar ab."
+          "text": "Der enthaltene Bestand ist durch den geografischen Ausschnitt und die gezeigte Anzahl an Gletschern begrenzt und deckt nicht zwingend das gesamte Inventar ab."
         }
       ],
       "sites": [
@@ -413,6 +423,80 @@
         "status": "Status des Datensatzes in der GLIMS-Datenbank.",
         "src_date": "Datum des zugrunde liegenden Bildes oder der Erhebung."
       }
+    },
+    "aviso_inmet": {
+      "title": "Wetterwarnungen (INMET)",
+      "description": [
+        "Das Nationale Institut für Meteorologie Brasiliens (INMET) veröffentlicht amtliche Warnungen vor ungünstigem Wetter in Brasilien. Jede Warnung nennt die Ereignisart, den Schweregrad, den Gültigkeitszeitraum, die betroffenen Bundesstaaten und die abgedeckte Fläche.",
+        "In diesem Bericht zeichnen die Titelkarte und die räumliche Abbildung diese Fläche als Polygon in der amtlichen Farbe des Schweregrads. Die Datensatztabelle listet eine Warnung pro Zeile, mit Beginn der Gültigkeit, ungefährem Mittelpunkt der Fläche, Schweregrad und Ereignisname."
+      ],
+      "severity": "Jede Warnung hat eine der drei amtlichen Stufen: potenzielle Gefahr, Gefahr oder große Gefahr. Auf der Karte ist das Polygon gelb bei potenzieller Gefahr, orange bei Gefahr und rot bei großer Gefahr.",
+      "severityLabels": {
+        "potential_danger": "Mögliche Gefahr",
+        "danger": "Gefahr",
+        "great_danger": "Große Gefahr"
+      },
+      "acronyms": {
+        "INMET": "Instituto Nacional de Meteorologia",
+        "UF": "Föderative Einheit Brasiliens",
+        "UTC": "Koordinierte Weltzeit",
+        "WGS 84": "World Geodetic System 1984"
+      },
+      "limitations": [
+        {
+          "title": "Ungefährer Schwerpunkt",
+          "text": "Die Karte zeigt das vollständige Polygon jeder Warnung. Breite, Länge und Breitenband verwenden den ungefähren Mittelpunkt dieser Fläche, gebildet aus dem Mittel der Umrisspunkte. Bei unregelmäßigen Flächen kann dieser Punkt verschoben sein."
+        },
+        {
+          "title": "Gültigkeit der Warnung",
+          "text": "Der Bericht listet die zum Zeitpunkt der Erstellung gültigen Warnungen. Datum und Uhrzeit in der Tabelle sind der Beginn der Gültigkeit; das Ende jeder Warnung steht in den Attributen der Quelle."
+        }
+      ],
+      "sites": [
+        "Amtliches Portal für Wetterwarnungen.",
+        "Institutionelles Portal des INMET."
+      ],
+      "details": {
+      "Ereignis": "Art des Wetterereignisses. Das ist der Name in der Spalte Kennzeichnung.",
+      "Schweregrad": "Amtliche Warnstufe: potenzielle Gefahr, Gefahr oder große Gefahr.",
+      "Bundesstaaten": "Von der Warnung betroffene brasilianische Bundesstaaten.",
+      "Regionen": "Mit der Warnung verbundene Regionen Brasiliens.",
+      "Beginn": "Beginn der Gültigkeit, in UTC. Das ist Datum und Uhrzeit in der Datensatztabelle.",
+      "Ende": "Ende der Gültigkeit der Warnung, in UTC.",
+      "Farbe": "Amtliche Farbe des Polygons auf der Karte.",
+      "Gültig": "Gibt an, ob die Warnung noch gilt."
+    }
+    },
+    "anomalia_sst": {
+      "title": "Anomalie der Meeresoberflächentemperatur (NASA GIBS)",
+      "description": [
+        "Die tägliche Anomalie der Meeresoberflächentemperatur, veröffentlicht von der NASA aus der MUR-Analyse des Projekts GHRSST, zeigt, wie viel wärmer oder kälter das Wasser als normal ist.",
+        "Die Karte dieses Berichts deckt das gewählte Datum über den Kontinenten ab. Rot bedeutet wärmeres Wasser als normal; Blau bedeutet kühleres Wasser. Diese Ebene hat keine Punktdatensätze."
+      ],
+      "severity": "Nicht anwendbar: die Ebene ist ein kontinuierliches Anomaliebild und hat keine Datensätze mit Schweregradskala.",
+      "acronyms": {
+        "GIBS": "Global Imagery Browse Services",
+        "GHRSST": "Group for High Resolution Sea Surface Temperature",
+        "MUR": "Multi-scale Ultra-high Resolution",
+        "SST": "Sea Surface Temperature (Meeresoberflächentemperatur)",
+        "UTC": "Koordinierte Weltzeit",
+        "WMTS": "Web Map Tile Service"
+      },
+      "limitations": [
+        {
+          "title": "Bildebene",
+          "text": "Es gibt keine einzelnen Punkte. Der Bericht zeigt die Anomaliekarte des gewählten Datums."
+        },
+        {
+          "title": "Verfügbarkeit des Datums",
+          "text": "Die tägliche Analyse kann dem Kalender hinterherhinken. Wenn kein Datum gewählt wird, verwendet der Bericht den Vortag, in UTC."
+        }
+      ],
+      "sites": [
+        "Dokumentation der Bilder von NASA GIBS.",
+        "NASA-Worldview-Betrachter, einschließlich der Anomalie der Meeresoberflächentemperatur."
+      ],
+      "details": {}
     }
   }
 }

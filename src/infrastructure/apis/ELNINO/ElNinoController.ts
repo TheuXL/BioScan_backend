@@ -120,6 +120,18 @@ export class ElNinoController {
     }
   }
 
+  async getAlertGeometry(req: Request, res: Response): Promise<void> {
+    try {
+      const { region, uf, severity, group } = req.query;
+      const geometry = await this.service.getAlertGeometry({ region, uf, severity, group } as AlertFilters);
+      res.json(geometry);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('ElNino getAlertGeometry:', message);
+      res.status(500).json({ message: 'Could not fetch ENSO alert geometry.', error: message });
+    }
+  }
+
   async getSignals(req: Request, res: Response): Promise<void> {
     try {
       const days = req.query.days === undefined ? SIGNALS_DAYS.DEFAULT : Number(req.query.days);

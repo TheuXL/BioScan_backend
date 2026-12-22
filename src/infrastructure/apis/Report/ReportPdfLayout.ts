@@ -2,7 +2,13 @@ import fs from 'fs';
 import PDFDocument from 'pdfkit';
 import type { PontoGloboV1 } from '../Globe/GlobeTypes';
 import type { ReportLocale } from './ReportLocale';
-import { REPORT_ASSETS, REPORT_BRAND, REPORT_PAGE, type ReportFontSet } from './ReportTypes';
+import {
+  REPORT_ASSETS,
+  REPORT_BRAND,
+  REPORT_PAGE,
+  type ReportAlertPolygon,
+  type ReportFontSet
+} from './ReportTypes';
 
 type FontKind = keyof Omit<ReportFontSet, 'embedded'>;
 type Align = 'left' | 'center' | 'right' | 'justify';
@@ -51,6 +57,22 @@ const HEADING_SPACE_BEFORE = [20, 12, 8];
 const HEADING_INDENT = [28, 34, 44];
 const TABLE_PADDING_X = 4;
 const TABLE_PADDING_Y = 3;
+
+function polygonBounds(
+  polygons: ReportAlertPolygon[]
+): { minLon: number; minLat: number; maxLon: number; maxLat: number } | null {
+  const positions = polygons.flatMap((polygon) => polygon.shapes.flat(2));
+  if (positions.length === 0) return null;
+  const lons = positions.map(([lon]) => lon);
+  const lats = positions.map(([, lat]) => lat);
+  const pad = 3;
+  return {
+    minLon: Math.max(-180, Math.min(...lons) - pad),
+    maxLon: Math.min(180, Math.max(...lons) + pad),
+    minLat: Math.max(-90, Math.min(...lats) - pad),
+    maxLat: Math.min(90, Math.max(...lats) + pad)
+  };
+}
 
 let landRingsCache: number[][][] | null = null;
 
@@ -359,17 +381,41 @@ export class ReportPdfLayout {
   worldMap(
     points: PontoGloboV1[],
     color: string,
-    options: { width: number; caption?: string; labels?: boolean }
+    options: {
+      width: number;
+      caption?: string;
+      labels?: boolean;
+      overlay?: Buffer;
+      polygons?: ReportAlertPolygon[];
+      maxHeight?: number;
+    }
   ): void {
     const doc = this.doc;
-    const width = options.width;
-    const height = width / 2;
+    const polygons = options.polygons ?? [];
+    const bounds = polygonBounds(polygons);
+    let width = options.width;
+    let height = width / 2;
+    if (bounds) {
+      const lonSpan = bounds.maxLon - bounds.minLon;
+      const latSpan = bounds.maxLat - bounds.minLat;
+      height = width * (latSpan / lonSpan);
+      const maxHeight = options.maxHeight ?? height;
+      if (height > maxHeight) {
+        height = maxHeight;
+        width = height * (lonSpan / latSpan);
+      }
+    }
     const labelSpace = options.labels ? 14 : 0;
     this.ensureSpace(height + labelSpace + (options.caption ? 40 : 8));
     const x = this.left + (this.contentWidth - width) / 2;
     const y = doc.y;
-    const px = (lon: number): number => x + ((lon + 180) / 360) * width;
-    const py = (lat: number): number => y + ((90 - lat) / 180) * height;
+    const minLon = bounds?.minLon ?? -180;
+    const maxLon = bounds?.maxLon ?? 180;
+    const minLat = bounds?.minLat ?? -90;
+    const maxLat = bounds?.maxLat ?? 90;
+    const px = (lon: number): number => x + ((lon - minLon) / (maxLon - minLon)) * width;
+    const py = (lat: number): number => y + ((maxLat - lat) / (maxLat - minLat)) * height;
+    const gridStep = bounds ? 10 : 30;
 
     doc.save();
     doc.rect(x, y, width, height).fill(REPORT_BRAND.colors.ocean);
@@ -385,33 +431,81 @@ export class ReportPdfLayout {
     }
     doc.fillAndStroke(REPORT_BRAND.colors.land, REPORT_BRAND.colors.landStroke);
 
-    doc.lineWidth(0.25).strokeColor(REPORT_BRAND.colors.graticule);
-    for (let lon = -150; lon <= 150; lon += 30) {
-      doc.moveTo(px(lon), y).lineTo(px(lon), y + height);
-    }
-    for (let lat = -60; lat <= 60; lat += 30) {
-      doc.moveTo(x, py(lat)).lineTo(x + width, py(lat));
-    }
-    doc.stroke();
+    if (options.overlay) {
+      doc.image(options.overlay, x, y, { width, height });
+    } else {
+      doc.lineWidth(0.25).strokeColor(REPORT_BRAND.colors.graticule);
+      if (bounds) {
+        const lonStart = Math.ceil(minLon / gridStep) * gridStep;
+        const latStart = Math.ceil(minLat / gridStep) * gridStep;
+        for (let lon = lonStart; lon <= maxLon; lon += gridStep) {
+          doc.moveTo(px(lon), y).lineTo(px(lon), y + height);
+        }
+        for (let lat = latStart; lat <= maxLat; lat += gridStep) {
+          doc.moveTo(x, py(lat)).lineTo(x + width, py(lat));
+        }
+      } else {
+        for (let lon = -150; lon <= 150; lon += 30) {
+          doc.moveTo(px(lon), y).lineTo(px(lon), y + height);
+        }
+        for (let lat = -60; lat <= 60; lat += 30) {
+          doc.moveTo(x, py(lat)).lineTo(x + width, py(lat));
+        }
+      }
+      doc.stroke();
 
-    const radius = Math.max(1, width / 320);
-    for (const p of points) {
-      if (Number.isFinite(p.lat) && Number.isFinite(p.lon)) {
-        doc.circle(px(p.lon), py(p.lat), radius);
+      if (polygons.length > 0) {
+        const ordered = [...polygons].sort((a, b) => a.severityLevel - b.severityLevel);
+        for (const polygon of ordered) {
+          for (const shape of polygon.shapes) {
+            const trace = (): void => {
+              shape.forEach((ring) => {
+                ring.forEach(([lon, lat], i) => {
+                  if (i === 0) doc.moveTo(px(lon), py(lat));
+                  else doc.lineTo(px(lon), py(lat));
+                });
+                doc.closePath();
+              });
+            };
+            trace();
+            doc.fillOpacity(0.35).fill(polygon.color);
+            trace();
+            doc.lineWidth(0.7).strokeColor(polygon.color).stroke();
+          }
+        }
+        doc.fillOpacity(1);
+      } else {
+        const radius = Math.max(1, width / 320);
+        for (const p of points) {
+          if (Number.isFinite(p.lat) && Number.isFinite(p.lon)) {
+            doc.circle(px(p.lon), py(p.lat), radius);
+          }
+        }
+        doc.fillOpacity(0.8).fill(color);
       }
     }
-    doc.fillOpacity(0.8).fill(color);
     doc.restore();
 
     doc.rect(x, y, width, height).lineWidth(0.6).strokeColor(REPORT_BRAND.colors.muted).stroke();
 
     if (options.labels) {
       this.setFont('regular', 7, REPORT_BRAND.colors.muted);
-      for (let lon = -180; lon <= 180; lon += 60) {
-        doc.text(String(lon), px(lon) - 15, y + height + 3, { width: 30, align: 'center', lineBreak: false });
-      }
-      for (let lat = -60; lat <= 60; lat += 30) {
-        doc.text(String(lat), x - 24, py(lat) - 3, { width: 20, align: 'right', lineBreak: false });
+      if (bounds) {
+        const lonLabelStart = Math.ceil(minLon / 10) * 10;
+        const latLabelStart = Math.ceil(minLat / 10) * 10;
+        for (let lon = lonLabelStart; lon <= maxLon; lon += 10) {
+          doc.text(String(lon), px(lon) - 15, y + height + 3, { width: 30, align: 'center', lineBreak: false });
+        }
+        for (let lat = latLabelStart; lat <= maxLat; lat += 10) {
+          doc.text(String(lat), x - 24, py(lat) - 3, { width: 20, align: 'right', lineBreak: false });
+        }
+      } else {
+        for (let lon = -180; lon <= 180; lon += 60) {
+          doc.text(String(lon), px(lon) - 15, y + height + 3, { width: 30, align: 'center', lineBreak: false });
+        }
+        for (let lat = -60; lat <= 60; lat += 30) {
+          doc.text(String(lat), x - 24, py(lat) - 3, { width: 20, align: 'right', lineBreak: false });
+        }
       }
     }
 
