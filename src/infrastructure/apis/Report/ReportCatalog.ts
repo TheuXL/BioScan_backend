@@ -1,8 +1,7 @@
-import type { GlobeLayerId } from '../Globe/GlobeTypes';
 import type { ReportLocale } from './ReportLocale';
-import type { ReportLayerCatalogEntry, ReportLayerSource, ReportLayerText } from './ReportTypes';
+import type { ReportLayerCatalogEntry, ReportLayerId, ReportLayerSource, ReportLayerText } from './ReportTypes';
 
-export const REPORT_LAYER_SOURCES: Record<GlobeLayerId, ReportLayerSource> = {
+export const REPORT_LAYER_SOURCES: Record<ReportLayerId, ReportLayerSource> = {
   incendio: {
     cor: '#E8541E',
     fonte: 'NASA FIRMS',
@@ -80,10 +79,40 @@ export const REPORT_LAYER_SOURCES: Record<GlobeLayerId, ReportLayerSource> = {
       { titulo: 'GLIMS', url: 'https://www.glims.org/' },
       { titulo: 'NSIDC - GLIMS Glacier Database', url: 'https://nsidc.org/data/nsidc-0272' }
     ]
+  },
+  aviso_inmet: {
+    cor: '#C9A000',
+    fonte: 'INMET',
+    instituicao: 'Instituto Nacional de Meteorologia',
+    portal: 'https://alertas2.inmet.gov.br/',
+    endpoint: '/api/enso/alerts/geometry',
+    referencias: [
+      'Instituto Nacional de Meteorologia, Avisos meteorológicos. https://alertas2.inmet.gov.br/.',
+      'Instituto Nacional de Meteorologia, API de avisos ativos. https://apiprevmet3.inmet.gov.br/avisos/ativos.'
+    ],
+    sites: [
+      { titulo: 'INMET - Alertas', url: 'https://alertas2.inmet.gov.br/' },
+      { titulo: 'INMET', url: 'https://portal.inmet.gov.br/' }
+    ]
+  },
+  anomalia_sst: {
+    cor: '#C4472A',
+    fonte: 'NASA GIBS / GHRSST MUR',
+    instituicao: 'NASA Global Imagery Browse Services',
+    portal: 'https://gibs.earthdata.nasa.gov/',
+    endpoint: 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GHRSST_L4_MUR_Sea_Surface_Temperature_Anomalies',
+    referencias: [
+      'NASA Global Imagery Browse Services (GIBS). https://nasa-gibs.github.io/gibs-api-docs/.',
+      'GHRSST Level 4 MUR Global Foundation Sea Surface Temperature Analysis. https://podaac.jpl.nasa.gov/dataset/MUR-JPL-L4-GLOB-v4.1.'
+    ],
+    sites: [
+      { titulo: 'NASA GIBS', url: 'https://nasa-gibs.github.io/gibs-api-docs/' },
+      { titulo: 'NASA Worldview', url: 'https://worldview.earthdata.nasa.gov/' }
+    ]
   }
 };
 
-export function resolveLayerCatalog(locale: ReportLocale, layerId: GlobeLayerId): ReportLayerCatalogEntry {
+export function resolveLayerCatalog(locale: ReportLocale, layerId: ReportLayerId): ReportLayerCatalogEntry {
   const source = REPORT_LAYER_SOURCES[layerId];
   const text = locale.object<ReportLayerText>(`layers.${layerId}`);
   return {

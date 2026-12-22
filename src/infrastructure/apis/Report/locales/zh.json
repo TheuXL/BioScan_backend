@@ -13,7 +13,7 @@
     "source": "数据来源：{{source}}"
   },
   "frontMatter": {
-    "technicalInfo": "技术信息",
+    "technicalInfo": "报告说明",
     "topic": "主题",
     "reference": "参考",
     "primarySource": "主要来源",
@@ -29,6 +29,8 @@
     "description": "说明",
     "historyEntry": "本报告由 BioScan 于 {{date}} 自动生成。",
     "coverNote": "封面图片：{{title}} 图层 {{count}} 条记录的空间分布{{period}}。",
+    "coverNotePolygons": "封面图片：{{title}} 图层 {{count}} 条预警的多边形{{period}}。",
+    "coverNoteImagery": "封面图片：{{title}} 图层在 {{date}} 的海表温度异常。",
     "period": "，{{start}} 至 {{end}}"
   },
   "layout": {
@@ -41,13 +43,13 @@
   },
   "introduction": {
     "title": "引言",
-    "text": "本文档汇集了 BioScan 平台提供的 {{title}} 图层数据，旨在为用户提供有关所查询记录、生成这些记录的数据来源以及解读时应考虑的局限性的综合概览。",
+    "text": "本文档呈现所选下载的 {{title}} 数据。它说明来源、每幅地图、表格和指标的含义，以及阅读时需要注意的事项。",
     "aboutTitle": "关于 BioScan",
     "aboutText": "BioScan 是一个环境监测平台，整合了有关火灾、地震、生物多样性、海洋和冰的公共科学数据来源，并在交互式地球仪上进行展示。所有图层均按照 PontoGloboV1 契约进行标准化，从而能够基于相同的位置、时间、来源和严重程度字段对不同来源进行比较。",
     "sourceTitle": "数据来源",
     "terminologyTitle": "术语",
     "recordTitle": "记录",
-    "recordText": "本报告中的每一行均为一条记录：由数据来源生成并经 BioScan 标准化的地理参考观测。",
+    "recordText": "记录表中的每一行，都是本报告所含数据中的一项。",
     "severityTitle": "严重程度",
     "timeTitle": "时间",
     "timeText": "观测时刻，以协调世界时（UTC）表示。若来源未提供日期，则该字段为空。",
@@ -55,8 +57,8 @@
     "coordinatesText": "以十进制度表示的纬度和经度，基准为 WGS 84。"
   },
   "query": {
-    "title": "查询参数",
-    "text": "记录于 {{date}} 从 BioScan API 的 {{endpoint}} 端点获取。下表汇总了查询所用的参数。",
+    "title": "所选数据",
+    "text": "本报告汇集于 {{date}} 选定的数据。下表列出所含范围和所用筛选条件。",
     "parameter": "参数",
     "value": "值",
     "layer": "图层",
@@ -64,10 +66,10 @@
     "included": "已收录记录",
     "totalMatching": "来源中的匹配总数",
     "generatedAt": "生成时间",
-    "caption": "查询所用参数。",
+    "caption": "所含范围和所用筛选条件。",
     "labels": {
       "limit": "记录数上限",
-      "offset": "偏移量（offset）",
+      "offset": "偏移量",
       "source": "传感器 / 来源",
       "startDate": "起始日期",
       "endDate": "结束日期",
@@ -85,10 +87,15 @@
       "minmagnitude": "最小震级",
       "maxmagnitude": "最大震级",
       "layer": "GLIMS 图层",
-      "bbox": "地理范围（bbox）",
+      "bbox": "地理范围",
       "dataset": "EPA 数据集",
       "layerId": "ArcGIS 图层",
-      "where": "ArcGIS 过滤条件（where）"
+      "where": "属性筛选",
+      "date": "日期",
+      "region": "区域",
+      "uf": "州（UF）",
+      "severity": "严重程度",
+      "group": "组别"
     }
   },
   "statistics": {
@@ -113,6 +120,10 @@
     "spatialTitle": "空间分布",
     "spatialText": "下图以等距圆柱投影（Plate Carrée）显示每条记录的位置，并每隔 30 度绘制参考线。随后，按纬度带对记录进行分组。",
     "spatialCaption": "{{title}} 图层记录的空间分布。",
+    "spatialTextPolygons": "下图以多边形显示每条 INMET 预警的覆盖区域，颜色为官方严重程度颜色。随后的表格按每个区域中心点的纬度归类这些预警。",
+    "spatialCaptionPolygons": "INMET 气象预警多边形。",
+    "spatialTextImagery": "下图显示 {{date}} 的海面温度异常。红色表示海水比常年更暖，蓝色表示更冷。",
+    "spatialCaptionImagery": "{{date}} 的海表温度异常。",
     "latitudeBand": "纬度带",
     "latitudeCaption": "按纬度带统计的记录数。",
     "bands": ["北纬 60° 至北纬 90°", "北纬 30° 至北纬 60°", "0° 至北纬 30°", "0° 至南纬 30°", "南纬 30° 至南纬 60°", "南纬 60° 至南纬 90°"],
@@ -129,7 +140,7 @@
   "records": {
     "title": "记录",
     "text": "下表按来源返回的顺序列出本报告收录的 {{count}} 条记录。坐标以十进制度（WGS 84）表示，时间以 UTC 表示。",
-    "remaining": "来源中的匹配总数为 {{total}} 条记录；如需获取其余记录，请使用偏移量（offset）或更严格的筛选条件生成新报告。",
+    "remaining": "来源中相符的记录总数为 {{total}}。本报告只包含其中一部分；更窄的筛选条件可用于查看其余记录。",
     "number": "序号",
     "dateTime": "日期/时间（UTC）",
     "latitude": "纬度",
@@ -146,15 +157,15 @@
     "items": [
       {
         "question": "如何引用这些数据？",
-        "answer": "请按照第 7 节的参考文献引用主要来源（{{source}}），并注明 BioScan 为访问平台以及本报告的生成日期。"
+        "answer": "请按照第 7 节的参考文献引用主要来源（{{source}}），并注明本报告的生成日期。"
       },
       {
         "question": "报告会自动更新吗？",
-        "answer": "不会。报告是生成时刻数据的快照。如需获取最新版本，请通过平台生成新报告。"
+        "answer": "不会。报告显示生成时刻的数据。如需最新版本，请生成新报告。"
       },
       {
         "question": "如何获取开放格式的数据？",
-        "answer": "可使用第 2 节所列参数，通过 BioScan API 的 {{endpoint}} 端点以 JSON 格式查询同一数据集。"
+        "answer": "原始来源发布官方数据。门户 {{portal}} 以及第 7 节和第 8 节的参考文献说明可在何处查阅。"
       }
     ]
   },
@@ -166,21 +177,20 @@
   },
   "appendix": {
     "label": "附录 A",
-    "title": "字段词典",
-    "text": "PontoGloboV1 契约中所有图层通用的字段，以及来源特有的字段（可在 API 中每条记录的 detalhes 对象中获取）。",
-    "field": "字段",
+    "title": "各项信息的含义",
+    "text": "下表说明本报告所含数据的栏目、地图和属性。",
+    "field": "信息",
     "description": "说明",
-    "contractCaption": "PontoGloboV1 契约字段。",
-    "sourceCaption": "{{source}} 来源特有字段。",
+    "contractCaption": "报告的栏目、地图和指标。",
+    "sourceCaption": "来源 {{source}} 的数据属性。",
     "contract": {
-      "lat": "以十进制度表示的纬度（WGS 84），北半球为正。",
-      "lon": "以十进制度表示的经度（WGS 84），格林尼治以东为正。",
-      "tipo": "记录所属图层的逻辑标识符。",
-      "momento": "观测日期和时间，采用 ISO 8601 格式（UTC）；来源未提供时为空。",
-      "origem": "生成该记录的数据来源名称。",
-      "idFonte": "记录在原始来源中的稳定标识符。",
-      "severidade": "各图层特有的文本或数值等级（见第 3.2 节）。",
-      "titulo": "记录的可读标签（如有）。"
+      "日期/时间": "记录的日期和时间，以 UTC 表示。若来源未提供日期，则该栏为空。",
+      "纬度": "以十进制度表示的纬度（WGS 84），北半球为正。",
+      "经度": "以十进制度表示的经度（WGS 84），格林尼治以东为正。",
+      "严重程度": "表格中使用的类别，以及在有地图颜色时对应的类别。含义取决于来源，并在严重程度一节说明。",
+      "标识": "表格中记录的名称或标签。",
+      "地图": "显示所含数据的位置、区域或图像。",
+      "纬度带": "按表格所用点的纬度对记录进行分组。"
     }
   },
   "layers": {
@@ -188,7 +198,7 @@
       "title": "活跃热点（NASA FIRMS）",
       "description": [
         "Fire Information for Resource Management System（FIRMS）近实时分发 MODIS 传感器（Terra 和 Aqua 卫星，分辨率 1 km）和 VIIRS 传感器（S-NPP、NOAA-20 和 NOAA-21 卫星，分辨率 375 m）的活跃火点探测数据。",
-        "每条记录对应一个像元的中心，探测算法在卫星过境时于该像元中识别出热异常。BioScan 定期同步这些数据并将其存储于 MongoDB，本报告即从中提取。"
+        "每条记录对应一个像元的中心，探测算法在卫星过境时于该像元识别出热异常。在地图和表格中，每个点标出该中心，并附过境日期和探测置信度。"
       ],
       "severity": "探测置信度。VIIRS 产品使用 l（低）、n（标称）和 h（高）三个等级；MODIS 产品使用 0 至 100% 的数值，此处分组为低（低于 30）、标称（30 至 79）和高（80 及以上）。若缺少置信度，则使用火辐射功率（FRP）。",
       "severityLabels": {
@@ -245,7 +255,7 @@
     "sismo": {
       "title": "地震事件（USGS）",
       "description": [
-        "地震事件通过 FDSN Event Web Service 服务，从美国地质调查局（USGS）Advanced National Seismic System（ANSS）维护的 ComCat 目录中按需查询。",
+        "地震事件来自美国地质调查局（USGS）先进国家地震系统（ANSS）维护的 ComCat 目录。",
         "每条记录对应一个事件的估计震中，并附有震级、震源深度和审核状态。"
       ],
       "severity": "事件震级。震级标度取决于 magType 字段（例如 Mw、ml、mb 或 md），并已按常用强度等级进行分组。",
@@ -276,7 +286,7 @@
         },
         {
           "title": "查询时间窗口",
-          "text": "在未设置日期筛选条件时，该服务返回按时间排序的最新事件，数量以请求的记录数为限。"
+          "text": "在未设置日期筛选条件时，所含事件为最新事件，按时间排序，数量以所示记录数为限。"
         }
       ],
       "sites": [
@@ -295,7 +305,7 @@
       "title": "受威胁物种出现记录（GBIF）",
       "description": [
         "Global Biodiversity Information Facility（GBIF）汇集了全球各地博物馆、植物标本馆、监测项目和公民科学发布的物种出现记录。",
-        "BioScan 每周同步被列入 IUCN 红色名录受威胁类别的物种的地理参考出现记录，并将其存储于 MongoDB，本报告即从中提取。"
+        "每条记录是一个物种的地理参考出现记录。严重程度表示与该物种相关的 IUCN 红色名录类别。"
       ],
       "severity": "GBIF 索引中与该物种关联的 IUCN 红色名录类别：EX（灭绝）、EW（野外灭绝）、CR（极危）、EN（濒危）、VU（易危）、NT（近危）、LC（无危）和 DD（数据缺乏）。",
       "severityLabels": {
@@ -343,8 +353,8 @@
     "lixo_marinho": {
       "title": "海洋垃圾观测（EPA 第 9 区）",
       "description": [
-        "美国环境保护署（EPA）第 9 区通过 ArcGIS REST 服务发布太平洋沿岸（加利福尼亚州、夏威夷州及相关领地）的海洋垃圾调查数据。",
-        "这些数据由 BioScan 按需查询，每条记录对应一个垃圾观测点或采样点。"
+        "美国环境保护局（EPA）第 9 区发布太平洋沿岸（加利福尼亚、夏威夷及相关领地）的海洋垃圾调查。",
+        "每条记录对应一个垃圾观测或采样点，并带有调查中报告的垃圾类别或类型。"
       ],
       "severity": "调查所提供的垃圾类别或类型（Debris_Cat 或 Debris_Type 字段）。",
       "acronyms": {
@@ -379,7 +389,7 @@
       "title": "冰川编目（GLIMS）",
       "description": [
         "Global Land Ice Measurements from Space（GLIMS）维护着一份基于卫星影像和野外调查得出的全球冰川轮廓编目，由 National Snow and Ice Data Center（NSIDC）托管。",
-        "BioScan 按需查询这些轮廓，并以其外轮廓的近似质心表示每条冰川。"
+        "每条冰川以其外轮廓的近似中心点表示。表格和地图使用该点。"
       ],
       "severity": "不适用：冰川记录没有严重程度等级。",
       "acronyms": {
@@ -399,7 +409,7 @@
         },
         {
           "title": "查询数量",
-          "text": "查询受地理范围和请求的要素数量限制，不一定覆盖整个编目。"
+          "text": "所含范围受地理范围和所示冰川数量限制，不一定覆盖整个编目。"
         }
       ],
       "sites": [
@@ -413,6 +423,80 @@
         "status": "记录在 GLIMS 数据库中的状态。",
         "src_date": "原始影像或调查的日期。"
       }
+    },
+    "aviso_inmet": {
+      "title": "气象预警（INMET）",
+      "description": [
+        "巴西国家气象研究所（INMET）发布巴西恶劣天气的官方预警。每条预警说明事件类型、严重程度、有效期、覆盖的州以及覆盖区域。",
+        "在本报告中，封面地图和空间图以多边形绘制该区域，颜色为官方严重程度颜色。记录表每行列出一条预警，包括有效期开始时间、区域近似中心点、严重程度和事件名称。"
+      ],
+      "severity": "每条预警属于三个官方等级之一：潜在危险、危险或重大危险。地图上，潜在危险为黄色，危险为橙色，重大危险为红色。",
+      "severityLabels": {
+        "potential_danger": "潜在危险",
+        "danger": "危险",
+        "great_danger": "重大危险"
+      },
+      "acronyms": {
+        "INMET": "Instituto Nacional de Meteorologia",
+        "UF": "巴西联邦单位",
+        "UTC": "协调世界时",
+        "WGS 84": "World Geodetic System 1984"
+      },
+      "limitations": [
+        {
+          "title": "近似质心",
+          "text": "地图显示每条预警的完整多边形。纬度、经度和纬度带使用该区域的近似中心点，由轮廓顶点的平均值得到。在形状不规则的区域，该点可能偏移。"
+        },
+        {
+          "title": "预警有效期",
+          "text": "报告列出生成时仍然有效的预警。表中的日期和时间是有效期开始；每条预警的结束时间见来源属性。"
+        }
+      ],
+      "sites": [
+        "气象预警官方门户。",
+        "INMET 机构门户。"
+      ],
+      "details": {
+      "事件": "天气事件类型。这是标识栏中显示的名称。",
+      "严重程度": "官方预警等级：潜在危险、危险或重大危险。",
+      "州": "预警覆盖的巴西州。",
+      "地区": "与预警相关的巴西地区。",
+      "开始": "有效期开始时间，以 UTC 表示。这是记录表中的日期和时间。",
+      "结束": "预警有效期结束时间，以 UTC 表示。",
+      "颜色": "地图上多边形的官方颜色。",
+      "有效": "表示该预警是否仍然有效。"
+    }
+    },
+    "anomalia_sst": {
+      "title": "海表温度异常（NASA GIBS）",
+      "description": [
+        "由美国国家航空航天局根据 GHRSST MUR 分析发布的逐日海面温度异常，显示海水比常年偏暖或偏冷的程度。",
+        "本报告的地图覆盖所选日期，并叠加在大陆之上。红色表示海水比常年更暖，蓝色表示更冷。该图层没有点状记录。"
+      ],
+      "severity": "不适用：该图层是连续的异常影像，没有带严重程度等级的记录。",
+      "acronyms": {
+        "GIBS": "Global Imagery Browse Services",
+        "GHRSST": "Group for High Resolution Sea Surface Temperature",
+        "MUR": "Multi-scale Ultra-high Resolution",
+        "SST": "Sea Surface Temperature（海表温度）",
+        "UTC": "协调世界时",
+        "WMTS": "Web Map Tile Service"
+      },
+      "limitations": [
+        {
+          "title": "影像图层",
+          "text": "没有单独的点。报告显示所选日期的异常地图。"
+        },
+        {
+          "title": "日期可用性",
+          "text": "逐日分析可能落后于日历。若未选择日期，报告使用 UTC 的前一天。"
+        }
+      ],
+      "sites": [
+        "NASA GIBS 影像文档。",
+        "NASA Worldview 查看器，包含海表温度异常。"
+      ],
+      "details": {}
     }
   }
 }

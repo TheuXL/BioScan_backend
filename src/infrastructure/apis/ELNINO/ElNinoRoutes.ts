@@ -47,6 +47,12 @@ export function createElNinoRoutes(router: Router, service: ElNinoService): Rout
   );
 
   router.get(
+    '/alerts/geometry',
+    validateAlertFilters,
+    (req: Request, res: Response) => controller.getAlertGeometry(req, res)
+  );
+
+  router.get(
     '/alerts',
     validateAlertFilters,
     (req: Request, res: Response) => controller.getAlerts(req, res)

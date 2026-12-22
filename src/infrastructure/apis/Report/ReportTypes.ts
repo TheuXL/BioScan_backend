@@ -1,8 +1,12 @@
 import path from 'path';
-import type { GlobeLayerId, RespostaCamadaGloboV1 } from '../Globe/GlobeTypes';
+import { GLOBE_LAYER_IDS, type RespostaCamadaGloboV1 } from '../Globe/GlobeTypes';
 import type { ReportLocale } from './ReportLocale';
 
 export const REPORT_VERSION = '1.0';
+
+export const REPORT_LAYER_IDS = [...GLOBE_LAYER_IDS, 'aviso_inmet', 'anomalia_sst'] as const;
+
+export type ReportLayerId = (typeof REPORT_LAYER_IDS)[number];
 
 export const REPORT_LIMITS = {
   DEFAULT: 2000,
@@ -172,19 +176,28 @@ export interface ReportStatistics {
   temporal: { granularity: 'day' | 'month'; rows: ReportCountRow[]; omitted: number };
 }
 
+export interface ReportAlertPolygon {
+  color: string;
+  severityLevel: number;
+  shapes: number[][][][];
+}
+
 export interface ReportDocumentInput {
-  layerId: GlobeLayerId;
+  layerId: ReportLayerId;
   locale: ReportLocale;
   catalog: ReportLayerCatalogEntry;
   response: RespostaCamadaGloboV1;
   stats: ReportStatistics;
   filters: [string, string][];
   generatedAt: Date;
+  mapImage?: Buffer;
+  alertPolygons?: ReportAlertPolygon[];
 }
 
 export interface ReportRuntimeServices {
   nasaFireService?: unknown;
   extinctionService?: unknown;
+  elNinoService?: unknown;
 }
 
 export class ReportUnavailableError extends Error {

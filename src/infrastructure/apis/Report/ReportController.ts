@@ -1,8 +1,12 @@
 import axios from 'axios';
 import { Request, Response } from 'express';
-import type { GlobeLayerId } from '../Globe/GlobeTypes';
 import { ReportService } from './ReportService';
-import { REPORT_DEFAULT_LANGUAGE, ReportUnavailableError, type ReportLanguage } from './ReportTypes';
+import {
+  REPORT_DEFAULT_LANGUAGE,
+  ReportUnavailableError,
+  type ReportLanguage,
+  type ReportLayerId
+} from './ReportTypes';
 
 export class ReportController {
   constructor(private readonly service: ReportService) {}
@@ -11,7 +15,7 @@ export class ReportController {
     try {
       const { lang, ...query } = req.query;
       const { buffer, fileName } = await this.service.generatePdf(
-        req.params.layerId as GlobeLayerId,
+        req.params.layerId as ReportLayerId,
         query,
         req.app.locals,
         (lang as ReportLanguage | undefined) ?? REPORT_DEFAULT_LANGUAGE

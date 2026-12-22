@@ -826,6 +826,33 @@ export interface EnsoAlertsResponse {
   alerts: EnsoAlertSummary[];
 }
 
+export interface EnsoAlertGeometryFeature {
+  type: 'Feature';
+  geometry: Record<string, unknown>;
+  properties: {
+    alertId: number;
+    event: string;
+    severity: AlertSeverity;
+    severityLevel: number;
+    color: string;
+    start: Date;
+    end: Date;
+    states: string[];
+    regions: BrazilRegion[];
+    active: boolean;
+  };
+}
+
+export interface EnsoAlertGeometryResponse {
+  type: 'FeatureCollection';
+  count: number;
+  stale: boolean;
+  fetchedAt: Date | null;
+  source: string;
+  sourceUrl: string;
+  features: EnsoAlertGeometryFeature[];
+}
+
 export interface EonetSignalEvent {
   id: string;
   title: string;

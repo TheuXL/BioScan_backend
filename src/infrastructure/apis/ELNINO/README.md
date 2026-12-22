@@ -2,7 +2,7 @@
 
 Módulo de monitoramento do **ENSO** (El Niño–Oscilação Sul). Sincroniza os índices oficiais do **NOAA Climate Prediction Center (CPC)** e do **NOAA Physical Sciences Laboratory (PSL)** no MongoDB, classifica a fase atual (El Niño / Neutro / La Niña), a intensidade e a tendência, guarda a **previsão oficial do CPC** (status de alerta, synopsis e probabilidades) e traduz a fase para o **Brasil**: padrão esperado por região, previsão sazonal do Open-Meteo, avisos do INMET e sinais observados (focos, eventos e temperatura global).
 
-A especificação completa (todas as fases, fontes e configuração) está em [ElNino.md](./ElNino.md). Este README cobre o que já está implementado (fases 1 a 4).
+A especificação completa (todas as fases, fontes e configuração) está em [ElNino.md](./ElNino.md). Este README cobre o que já está implementado (fases 1 a 5).
 
 ## 📋 Índice
 
@@ -293,6 +293,39 @@ Avisos do INMET ainda não encerrados (ativos e futuros), do mais severo para o 
 ```
 
 `stale` = `true` quando a última leitura bem-sucedida do INMET tem mais de 90 minutos; a lista continua sendo servida a partir do MongoDB.
+
+### GET /api/enso/alerts/geometry
+
+Mesmos filtros de `/alerts`. Lê só a `enso_alert_cache` e devolve um GeoJSON `FeatureCollection` com o polígono de cada aviso ainda não encerrado. A lista de `/alerts` continua sem geometria.
+
+```json
+{
+  "type": "FeatureCollection",
+  "count": 1,
+  "stale": false,
+  "fetchedAt": "2026-12-21T02:40:31.574Z",
+  "source": "INMET",
+  "sourceUrl": "https://alertas2.inmet.gov.br/",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": { "type": "Polygon", "coordinates": [] },
+      "properties": {
+        "alertId": 56781,
+        "event": "Tempestade",
+        "severity": "potential_danger",
+        "severityLevel": 1,
+        "color": "#FFFE00",
+        "start": "2026-12-22T03:01:00.000Z",
+        "end": "2026-12-23T02:59:00.000Z",
+        "states": ["RS", "SC"],
+        "regions": ["south"],
+        "active": false
+      }
+    }
+  ]
+}
+```
 
 ### GET /api/enso/signals
 

@@ -8,6 +8,7 @@ Módulo TypeScript alinhado à [arquitetura do backend](../../../../Arquitetura.
 Report/
 ├── ReportController.ts   # Resposta HTTP (application/pdf, attachment)
 ├── ReportService.ts      # Busca dos pontos via GlobeService + estatísticas
+├── ReportSstImagery.ts   # Snapshot WMS da anomalia SST, com cache TTL por data
 ├── ReportDocument.ts     # Conteúdo e ordem das secções do relatório
 ├── ReportPdfLayout.ts    # Primitivas de layout (títulos, tabelas, mapa, sumário, marca d'água, texto RTL)
 ├── ReportCatalog.ts      # Dados fixos por camada (fonte, portal, referências, sites) + resolução dos textos traduzidos
@@ -26,14 +27,16 @@ Report/
 
 ## Fonte
 
-Os dados vêm do **`GlobeService`** (mesma normalização `PontoGloboV1` das rotas `/api/globe/*` e `/api/fire/nasa`), portanto o relatório reflete exatamente o que a camada mostra no globo.
+Os dados das camadas do globo vêm do **`GlobeService`** (mesma normalização `PontoGloboV1` das rotas `/api/globe/*` e `/api/fire/nasa`), portanto o relatório reflete exatamente o que a camada mostra no globo.
+
+Os avisos do INMET (`aviso_inmet`) são lidos do cache Mongo `enso_alert_cache` via `ElNinoService.getAlertGeometry`. O PDF desenha os polígonos com a cor oficial de cada aviso, no mesmo visual da camada no globo, e o recorte acompanha a área dos avisos. A tabela de registros continua a usar o centroide aproximado do anel externo, no contrato `PontoGloboV1`. A anomalia da temperatura do mar (`anomalia_sst`) é uma camada de imagem da NASA GIBS, sem registros pontuais. O PDF embute o mapa WMS da mesma camada e da data selecionada, sobre os continentes, no visual da anomalia mostrado no globo. O snapshot fica em `proxy_cache_entries` com TTL de 12 h, de modo que novos downloads da mesma data reutilizam o cache. Se o GIBS falhar e existir cache, o PDF usa o último mapa válido; sem cache, o relatório segue com o mapa-múndi sem a imagem da anomalia. Os tiles do globo continuam a ser carregados pelo navegador.
 
 ## Rotas (`/api/reports`)
 
 | Método | Caminho | Descrição |
 |--------|---------|-----------|
 | `GET` | `/` | Descoberta: camadas, idiomas e limites. |
-| `GET` | `/:layerId/pdf` | Download do PDF. `layerId`: `incendio`, `ameacada_gbif`, `sismo`, `lixo_marinho`, `geleira`. `lang` (padrão `pt`): `en`, `zh`, `hi`, `es`, `fr`, `ar`, `bn`, `pt`, `ru`, `ur`, `id`, `de`, `ja`. Aceita os mesmos filtros da camada (bbox, datas, `category`, `kingdom`, `startDate`/`endDate`, etc.). `limit` padrão **2000**, máximo **5000**. |
+| `GET` | `/:layerId/pdf` | Download do PDF. `layerId`: `incendio`, `ameacada_gbif`, `sismo`, `lixo_marinho`, `geleira`, `aviso_inmet`, `anomalia_sst`. `lang` (padrão `pt`): `en`, `zh`, `hi`, `es`, `fr`, `ar`, `bn`, `pt`, `ru`, `ur`, `id`, `de`, `ja`. Aceita os mesmos filtros da camada (bbox, datas, `category`, `kingdom`, `startDate`/`endDate`, `region`, `uf`, `severity`, `group`, `date`, etc.). `limit` padrão **2000**, máximo **5000**. |
 
 Respostas de erro: **400** (camada, idioma ou parâmetros inválidos), **503** (serviço da camada indisponível, ex. MongoDB não ligado), **502** (fonte externa falhou), **500** (falha na geração).
 
@@ -51,17 +54,17 @@ Respostas de erro: **400** (camada, idioma ou parâmetros inválidos), **503** (
 
 ## Conteúdo do PDF
 
-1. Capa com mapa dos registos, fonte, data e logo
-2. Informações técnicas, siglas e histórico do documento
+1. Capa com mapa dos registos ou com o mapa da anomalia SST, fonte, data e logo
+2. Fonte dos dados, siglas e histórico do documento
 3. Sumário, lista de tabelas e lista de figuras
-4. Introdução, parâmetros da consulta e resumo estatístico (severidade, faixas de latitude, distribuição temporal)
+4. Introdução, filtros dos dados escolhidos e resumo estatístico (severidade, faixas de latitude, distribuição temporal)
 5. Tabela com todos os registos incluídos
-6. Limitações, perguntas frequentes, referências, sites relevantes e apêndice com o dicionário de campos
+6. Limitações, perguntas frequentes, referências, sites relevantes e apêndice com o significado de cada informação mostrada
 
 ## Integração no servidor
 
 - Registo em `src/index.js` **antes** da ligação ao MongoDB, com as mesmas dependências do globo (`depsGlobe`).
-- `nasaFireService` e `extinctionService` são lidos de `app.locals` em cada pedido; sem eles, `incendio` e `ameacada_gbif` respondem **503**.
+- `nasaFireService`, `extinctionService` e `elNinoService` são lidos de `app.locals` em cada pedido; sem eles, `incendio`, `ameacada_gbif` e `aviso_inmet` respondem **503**.
 
 ## Camadas não suportadas
 
