@@ -337,7 +337,7 @@ O uso é **não comercial**, então o plano gratuito do GNews atende. O Google N
 | Opção | Origem | Chave | Observação |
 |-------|--------|-------|------------|
 | **A (recomendada)** | GNews, plano gratuito: `https://gnews.io/api/v4/search?q="El Niño" OR "La Niña"&lang=pt&country=br&max=10&apikey=...` | `GNEWS_API_KEY` | 100 requisições/dia, até 10 artigos por requisição, atraso de 12 h; JSON com título, fonte, data e link |
-| B | RSS de órgãos oficiais e agências com licença aberta (gov.br, Defesa Civil, agências públicas) | Nenhuma | Validar licença e URL de cada feed na fase 4; menos volume |
+| B | RSS da Agência Brasil | Nenhuma | Validado em 22/12/2026: `https://agenciabrasil.ebc.com.br/rss/meio-ambiente/feed.xml` e `.../ultimasnoticias/feed.xml`. Reprodução permitida com citação da fonte. Feeds do CPTEC não responderam; o INMET não publica RSS de notícias (só o RSS de avisos, já coberto na fase 3). |
 
 Em qualquer opção: exibir só título, veículo, data e link (sem copiar o conteúdo). RSS extraído por regex sobre `<item>` (`<title>`, `<link>`, `<pubDate>`), sem dependência nova. Deduplicar por `link`; limitar aos 30 itens mais recentes.
 

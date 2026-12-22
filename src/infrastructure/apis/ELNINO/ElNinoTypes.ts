@@ -36,7 +36,8 @@ export enum EnsoSyncTask {
   INDICES = 'indices',
   OUTLOOK = 'outlook',
   REGIONAL = 'regional',
-  ALERTS = 'alerts'
+  ALERTS = 'alerts',
+  NEWS = 'news'
 }
 
 export enum BrazilRegion {
@@ -90,7 +91,8 @@ export enum AlertSeverity {
 }
 
 export enum ApiProvider {
-  OPEN_METEO = 'open_meteo'
+  OPEN_METEO = 'open_meteo',
+  GNEWS = 'gnews'
 }
 
 export enum SignalStatus {
@@ -145,6 +147,7 @@ export const COLLECTION = {
   OUTLOOK: 'enso_outlook',
   REGIONAL_OUTLOOK: 'enso_regional_outlook',
   ALERTS: 'enso_alert_cache',
+  NEWS: 'enso_news_cache',
   API_USAGE: 'enso_api_usage'
 } as const;
 
@@ -164,6 +167,10 @@ export const SYNC_CONFIG: Record<EnsoSyncTask, { INTERVAL: string; TIMEZONE: str
   [EnsoSyncTask.ALERTS]: {
     INTERVAL: '*/30 * * * *',
     TIMEZONE: 'UTC'
+  },
+  [EnsoSyncTask.NEWS]: {
+    INTERVAL: '*/30 * * * *',
+    TIMEZONE: 'UTC'
   }
 };
 
@@ -171,6 +178,10 @@ export const API_BUDGET: Record<ApiProvider, { DAILY_LIMIT: number; DAILY_BUDGET
   [ApiProvider.OPEN_METEO]: {
     DAILY_LIMIT: 10000,
     DAILY_BUDGET: 8000
+  },
+  [ApiProvider.GNEWS]: {
+    DAILY_LIMIT: 100,
+    DAILY_BUDGET: 80
   }
 };
 
@@ -212,6 +223,35 @@ export const GISTEMP_SOURCE_NAME = 'NASA GISTEMP';
 export const CEMADEN_URL = 'http://mapainterativo.cemaden.gov.br/';
 
 export const CPTEC_URL = 'https://clima.cptec.inpe.br/';
+
+export const NEWS_CONFIG = {
+  GNEWS_URL: 'https://gnews.io/api/v4/search',
+  GNEWS_QUERY: '"El Niño" OR "La Niña"',
+  GNEWS_LANG: 'pt',
+  GNEWS_COUNTRY: 'br',
+  GNEWS_MAX: 10,
+  GNEWS_SOURCE_NAME: 'GNews',
+  GNEWS_SOURCE_URL: 'https://gnews.io/',
+  RSS_FEEDS: [
+    {
+      name: 'Agência Brasil',
+      url: 'https://agenciabrasil.ebc.com.br/rss/meio-ambiente/feed.xml',
+      sourceUrl: 'https://agenciabrasil.ebc.com.br/'
+    },
+    {
+      name: 'Agência Brasil',
+      url: 'https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml',
+      sourceUrl: 'https://agenciabrasil.ebc.com.br/'
+    }
+  ],
+  KEYWORDS: ['el nino', 'la nina', 'enso'],
+  LIMIT: { DEFAULT: 20, MIN: 1, MAX: 30 },
+  CACHE_LIMIT: 30,
+  RETENTION_DAYS: 30,
+  STALE_MINUTES: 90,
+  STARTUP_FRESH_MINUTES: 30,
+  TIMEOUT_MS: 15000
+} as const;
 
 export const SIGNALS_DAYS = {
   DEFAULT: 7,
@@ -705,6 +745,29 @@ export interface SyncStatus {
 
 export interface SyncTaskOptions {
   force: boolean;
+}
+
+export interface EnsoNewsItem {
+  title: string;
+  sourceName: string;
+  publishedAt: Date;
+  link: string;
+}
+
+export interface EnsoNewsResponse {
+  count: number;
+  limit: number;
+  stale: boolean;
+  fetchedAt: Date | null;
+  source: string;
+  sourceUrl: string;
+  items: EnsoNewsItem[];
+}
+
+export interface NewsSyncResult {
+  skipped: boolean;
+  upserted: number;
+  sources: SourceSyncResult[];
 }
 
 export interface RegionalMonth {

@@ -6,6 +6,7 @@ import {
   EPISODES_LIMIT,
   EnsoIndex,
   EnsoSyncTask,
+  NEWS_CONFIG,
   SIGNALS_DAYS,
   VALID_UFS
 } from './ElNinoTypes';
@@ -134,6 +135,25 @@ export function validateAlertFilters(req: Request, res: Response, next: NextFunc
   if (invalid) {
     res.status(400).json({
       message: `Invalid ${invalid[0]}. Valid values: ${invalid[1].join(', ')}`
+    });
+    return;
+  }
+
+  next();
+}
+
+export function validateNewsLimit(req: Request, res: Response, next: NextFunction): void {
+  const { limit } = req.query;
+
+  if (limit === undefined) {
+    next();
+    return;
+  }
+
+  const parsed = Number(limit);
+  if (!Number.isInteger(parsed) || parsed < NEWS_CONFIG.LIMIT.MIN || parsed > NEWS_CONFIG.LIMIT.MAX) {
+    res.status(400).json({
+      message: `Invalid limit. Use an integer between ${NEWS_CONFIG.LIMIT.MIN} and ${NEWS_CONFIG.LIMIT.MAX}.`
     });
     return;
   }

@@ -231,7 +231,7 @@ app.get('/health', (req, res) => {
       ? {
           mode: 'sync + read',
           basePath: '/api/enso',
-          source: 'NOAA CPC + PSL (RONI, ONI, Niño SST, MEI, SOI, trade winds, OLR, outlook), Open-Meteo seasonal, INMET alerts, NASA EONET',
+          source: 'NOAA CPC + PSL (RONI, ONI, Niño SST, MEI, SOI, trade winds, OLR, outlook), Open-Meteo seasonal, INMET alerts, NASA EONET, GNews, Agência Brasil',
           sync: app.locals.elNinoService.getSyncStatus()
         }
       : {

@@ -7,6 +7,7 @@ import {
   validateEpisodesLimit,
   validateIndexName,
   validateIndexNames,
+  validateNewsLimit,
   validateRegion,
   validateSignalsDays,
   validateSyncTask
@@ -55,6 +56,12 @@ export function createElNinoRoutes(router: Router, service: ElNinoService): Rout
     '/signals',
     validateSignalsDays,
     (req: Request, res: Response) => controller.getSignals(req, res)
+  );
+
+  router.get(
+    '/news',
+    validateNewsLimit,
+    (req: Request, res: Response) => controller.getNews(req, res)
   );
 
   router.get('/sync-status', (req: Request, res: Response) => controller.getSyncStatus(req, res));

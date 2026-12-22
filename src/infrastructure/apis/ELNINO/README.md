@@ -2,7 +2,7 @@
 
 Módulo de monitoramento do **ENSO** (El Niño–Oscilação Sul). Sincroniza os índices oficiais do **NOAA Climate Prediction Center (CPC)** e do **NOAA Physical Sciences Laboratory (PSL)** no MongoDB, classifica a fase atual (El Niño / Neutro / La Niña), a intensidade e a tendência, guarda a **previsão oficial do CPC** (status de alerta, synopsis e probabilidades) e traduz a fase para o **Brasil**: padrão esperado por região, previsão sazonal do Open-Meteo, avisos do INMET e sinais observados (focos, eventos e temperatura global).
 
-A especificação completa (todas as fases, fontes e configuração) está em [ElNino.md](./ElNino.md). Este README cobre o que já está implementado (fases 1, 2 e 3).
+A especificação completa (todas as fases, fontes e configuração) está em [ElNino.md](./ElNino.md). Este README cobre o que já está implementado (fases 1 a 4).
 
 ## 📋 Índice
 
@@ -49,12 +49,15 @@ Todos os arquivos são públicos (dado do governo dos EUA, uso comercial permiti
 | Eventos naturais abertos | NASA EONET (`NasaEonetService.getEvents`) | A cada 30 min | Filtrados pela área do Brasil e pelas categorias de seca, fumaça, incêndio, inundação, tempestade, deslizamento e temperatura extrema |
 | Focos de incêndio | Coleção `nasa_fire` (módulo NasaFire) | Leitura | Sem chamada externa |
 | Anomalia global de temperatura | Coleção `nasa_gistemp` (módulo NasaGistemp) | Leitura | Sem chamada externa |
+| Notícias | GNews (se houver `GNEWS_API_KEY`) e RSS da Agência Brasil | A cada 30 min | Só título, veículo, data e link; filtro por El Niño / La Niña / ENSO |
 
 A região de cada ponto (focos e eventos) vem de retângulos aproximados por região (`BRAZIL_REGION_BBOXES`), testados na ordem Sul, Sudeste, Nordeste, Centro-Oeste e Norte. Avisos do INMET usam os nomes de região e estado enviados pela própria fonte.
 
 ### Cota
 
 O Open-Meteo gratuito permite 10.000 chamadas por dia; o módulo usa no máximo 8.000 (80%). Cada execução regional custa `14 pontos × ⌈183 / 14⌉ = 196` chamadas, reservadas no MongoDB (`enso_api_usage`) **antes** da requisição. Se a reserva passar do orçamento, ela é desfeita e a tarefa falha sem chamar a fonte; a página continua servindo a última execução gravada. A execução agendada e a inicial são puladas quando já existe uma execução do dia, então reinícios não gastam cota.
+
+O GNews gratuito permite 100 requisições por dia; o módulo agenda 48 (a cada 30 min) e usa no máximo 80. Cada execução reserva 1 chamada **antes** da requisição. Sem `GNEWS_API_KEY`, a tarefa usa só os RSS oficiais e não gasta cota. HTTP 403 do GNews marca o orçamento como esgotado até 00:00 UTC. A carga inicial de notícias só roda se a última coleta tiver mais de 30 min.
 
 ### Parsing
 
@@ -72,11 +75,11 @@ O Open-Meteo gratuito permite 10.000 chamadas por dia; o módulo usa no máximo 
 ELNINO/
 ├── ElNino.md               # Especificação completa (todas as fases)
 ├── ElNinoTypes.ts          # Enums, URLs, limiares, regiões, regras de impacto, cota, SYNC_CONFIG, COLLECTION
-├── ElNinoModels.ts         # Modelos MongoDB enso_index_series, enso_outlook, enso_regional_outlook, enso_alert_cache e enso_api_usage
+├── ElNinoModels.ts         # Modelos MongoDB enso_index_series, enso_outlook, enso_regional_outlook, enso_alert_cache, enso_news_cache e enso_api_usage
 ├── ElNinoService.ts        # Download, parsing, sincronização, classificação, episódios e leitura Brasil
 ├── ElNinoController.ts     # Controllers HTTP
 ├── ElNinoRoutes.ts         # Definição de rotas
-├── ElNinoMiddleware.ts     # Validação de índices, datas, limite, tarefa, região, filtros de avisos e dias
+├── ElNinoMiddleware.ts     # Validação de índices, datas, limite, tarefa, região, filtros de avisos, dias e notícias
 └── README.md               # Esta documentação
 ```
 
@@ -327,18 +330,44 @@ Sinais observados por região nos últimos `days` dias (1–10, padrão 7).
 
 `byRegion` sempre traz as 5 regiões. `status` = `unavailable` quando não há focos gravados no período ou o EONET ainda não foi lido.
 
+### GET /api/enso/news
+
+Query `limit` (1–30, padrão 20). Lê só a `enso_news_cache`.
+
+```json
+{
+  "count": 1,
+  "limit": 20,
+  "stale": false,
+  "fetchedAt": "2026-12-22T21:00:00.000Z",
+  "source": "Agência Brasil",
+  "sourceUrl": "https://agenciabrasil.ebc.com.br/",
+  "items": [
+    {
+      "title": "Verão sob efeito do El Niño terá calor excessivo e chuvas extremas",
+      "sourceName": "Agência Brasil",
+      "publishedAt": "2026-12-21T11:02:00.000Z",
+      "link": "https://agenciabrasil.ebc.com.br/meio-ambiente/noticia/2026-12/verao-sob-o-efeito-do-el-nino-tera-calor-excessivo-e-chuvas-extremas"
+    }
+  ]
+}
+```
+
+Não devolve o corpo da matéria. `stale` fica `true` quando a última coleta tem mais de 90 min.
+
 ### GET /api/enso/sync-status
 
-`{ isRunning, tasks: { indices | outlook | regional | alerts: { isSyncing, lastSyncTime, lastError, interval } }, budgets: { open_meteo: { usedToday, dailyBudget, dailyLimit, budgetExhausted } } }`.
+`{ isRunning, tasks: { indices | outlook | regional | alerts | news: { isSyncing, lastSyncTime, lastError, interval } }, budgets: { open_meteo, gnews: { usedToday, dailyBudget, dailyLimit, budgetExhausted } } }`.
 
 ### POST /api/enso/sync
 
-Executa uma tarefa sob demanda. Query `task` = `indices` (padrão) | `outlook` | `regional` | `alerts`.
+Executa uma tarefa sob demanda. Query `task` = `indices` (padrão) | `outlook` | `regional` | `alerts` | `news`.
 
 - `indices`: `{ message, task, upserted, modified, sources: [{ file, state, records, error? }] }`, com `state` = `updated` | `unchanged` | `failed`.
 - `outlook`: `{ message, task, issuedAt, probabilities }`.
 - `regional`: `{ message, task, runDate, skipped, regions, points, apiCalls }`. A execução manual roda mesmo que já exista a do dia, mas também reserva cota e falha com `500` se o orçamento acabou.
 - `alerts`: `{ message, task, alerts, removed, events }`.
+- `news`: `{ message, task, skipped, upserted, sources }`. A execução manual ignora a janela de 30 min, mas ainda reserva a cota do GNews quando a chave existe.
 
 `400` para tarefa inválida; `409` se a mesma tarefa já estiver em andamento.
 
@@ -350,12 +379,14 @@ Executa uma tarefa sob demanda. Query `task` = `indices` (padrão) | `outlook` |
 | `outlook` | `0 16 * * 4` (quinta-feira) | Discussion + probabilidades do CPC |
 | `regional` | `0 7 * * *` (diário) | Open-Meteo Seasonal (14 pontos, 1 requisição) |
 | `alerts` | `*/30 * * * *` | INMET (avisos ativos) + NASA EONET (eventos abertos dos últimos 30 dias) |
+| `news` | `*/30 * * * *` | GNews (1 busca, se houver chave) + RSS da Agência Brasil |
 
-- Cada tarefa roda uma vez ao iniciar o serviço e tem trava própria (`isSyncing`).
+- Cada tarefa roda uma vez ao iniciar o serviço e tem trava própria (`isSyncing`). A tarefa `news` só roda no start se a última coleta tiver mais de 30 min.
 - Índices: um hash SHA-1 em memória pula o parsing quando o arquivo não mudou; gravação idempotente com `bulkWrite` + `upsert` pela chave única `{ index, date }`. Falha em um arquivo não interrompe os outros; o erro fica em `tasks.indices.lastError`.
 - Outlook: `upsert` pela chave única `issuedAt` (um documento por emissão, mantendo o histórico).
 - Regional: pulada se já existe execução do dia; grava a média dos pontos por região e os pontos individuais com `upsert` pela chave `{ region, runDate }`.
 - Alertas: INMET e EONET rodam em paralelo e um não bloqueia o outro. Os avisos são deduplicados por `id` (o mesmo aviso pode vir em `hoje` e `futuro`), gravados com `upsert` por `alertId`, e os que saíram do snapshot são removidos. Se o INMET falhar após as 3 novas tentativas, os avisos gravados continuam sendo servidos com `stale`. Os eventos do EONET ficam em memória.
+- Notícias: RSS da Agência Brasil (meio ambiente e últimas) filtrados por El Niño, La Niña ou ENSO; GNews só com `GNEWS_API_KEY`. Deduplicação por `link`, no máximo 30 itens, TTL de 30 dias em `publishedAt`. Falha de uma fonte não apaga o cache.
 
 ## 🗄️ Estrutura de Dados
 
@@ -415,11 +446,20 @@ Coleção `enso_alert_cache` (1 documento por aviso, TTL em `expiresAt` = fim do
 
 Índice: `{ regions: 1, severityLevel: -1 }`.
 
+Coleção `enso_news_cache` (TTL de 30 dias em `publishedAt`):
+
+| Campo | Tipo |
+|-------|------|
+| `link` | string (único) |
+| `title` | string |
+| `sourceName` | string |
+| `publishedAt`, `fetchedAt` | Date |
+
 Coleção `enso_api_usage` (contador de cota, TTL de 7 dias em `lastCallAt`):
 
 | Campo | Tipo |
 |-------|------|
-| `provider` | `open_meteo` |
+| `provider` | `open_meteo` \| `gnews` |
 | `day` | string `YYYY-MM-DD` (UTC) |
 | `count` | number |
 | `lastCallAt` | Date |
@@ -428,7 +468,7 @@ Coleção `enso_api_usage` (contador de cota, TTL de 7 dias em `lastCallAt`):
 
 ## 🧪 Testes
 
-`src/__tests__/ElNino/ElNino.test.js` — integração real (NOAA CPC / PSL, Open-Meteo, INMET, NASA EONET + MongoDB), sem mocks:
+`src/__tests__/ElNino/ElNino.test.js` — integração real (NOAA CPC / PSL, Open-Meteo, INMET, NASA EONET, Agência Brasil + MongoDB), sem mocks:
 
 ```bash
 npx jest src/__tests__/ElNino
