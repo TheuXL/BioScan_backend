@@ -1,8 +1,8 @@
 # ENSO (El Niño / La Niña) API Module
 
-Módulo de monitoramento do **ENSO** (El Niño–Oscilação Sul). Sincroniza os índices oficiais do **NOAA Climate Prediction Center (CPC)** e do **NOAA Physical Sciences Laboratory (PSL)** no MongoDB, classifica a fase atual (El Niño / Neutro / La Niña), a intensidade e a tendência, e guarda a **previsão oficial do CPC** (status de alerta, synopsis e probabilidades).
+Módulo de monitoramento do **ENSO** (El Niño–Oscilação Sul). Sincroniza os índices oficiais do **NOAA Climate Prediction Center (CPC)** e do **NOAA Physical Sciences Laboratory (PSL)** no MongoDB, classifica a fase atual (El Niño / Neutro / La Niña), a intensidade e a tendência, guarda a **previsão oficial do CPC** (status de alerta, synopsis e probabilidades) e traduz a fase para o **Brasil**: padrão esperado por região, previsão sazonal do Open-Meteo, avisos do INMET e sinais observados (focos, eventos e temperatura global).
 
-A especificação completa (todas as fases, fontes e configuração) está em [ElNino.md](./ElNino.md). Este README cobre o que já está implementado (fases 1 e 2).
+A especificação completa (todas as fases, fontes e configuração) está em [ElNino.md](./ElNino.md). Este README cobre o que já está implementado (fases 1, 2 e 3).
 
 ## 📋 Índice
 
@@ -40,6 +40,22 @@ Todos os arquivos são públicos (dado do governo dos EUA, uso comercial permiti
 | Probabilidades oficiais (9 trimestres) | `https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso/roni/probabilities/` | Mensal |
 | Plume de modelos do IRI | `https://iri.columbia.edu/our-expertise/climate/forecasts/enso/current/` | Apenas link |
 
+### Brasil
+
+| Conteúdo | Origem | Atualização | Observação |
+|----------|--------|-------------|------------|
+| Anomalias sazonais de chuva (mm) e temperatura (K) | Open-Meteo Seasonal (`OpenMeteoService.getSeasonal`, ECMWF SEAS5) | Diária (1 execução por dia) | CC BY 4.0, uso não comercial; 14 pontos em uma única requisição |
+| Avisos meteorológicos ativos | INMET `https://apiprevmet3.inmet.gov.br/avisos/ativos` | A cada 30 min | Sem chave; timeout 10 s e retry 1 s / 3 s / 9 s |
+| Eventos naturais abertos | NASA EONET (`NasaEonetService.getEvents`) | A cada 30 min | Filtrados pela área do Brasil e pelas categorias de seca, fumaça, incêndio, inundação, tempestade, deslizamento e temperatura extrema |
+| Focos de incêndio | Coleção `nasa_fire` (módulo NasaFire) | Leitura | Sem chamada externa |
+| Anomalia global de temperatura | Coleção `nasa_gistemp` (módulo NasaGistemp) | Leitura | Sem chamada externa |
+
+A região de cada ponto (focos e eventos) vem de retângulos aproximados por região (`BRAZIL_REGION_BBOXES`), testados na ordem Sul, Sudeste, Nordeste, Centro-Oeste e Norte. Avisos do INMET usam os nomes de região e estado enviados pela própria fonte.
+
+### Cota
+
+O Open-Meteo gratuito permite 10.000 chamadas por dia; o módulo usa no máximo 8.000 (80%). Cada execução regional custa `14 pontos × ⌈183 / 14⌉ = 196` chamadas, reservadas no MongoDB (`enso_api_usage`) **antes** da requisição. Se a reserva passar do orçamento, ela é desfeita e a tarefa falha sem chamar a fonte; a página continua servindo a última execução gravada. A execução agendada e a inicial são puladas quando já existe uma execução do dia, então reinícios não gastam cota.
+
 ### Parsing
 
 - Os arquivos têm colunas de largura fixa e valores podem colar no anterior (`25.8-0.4`, `2027-999.9`). Os números são extraídos com `/-?\d+\.\d+/g`, nunca com `split` por espaço.
@@ -55,16 +71,16 @@ Todos os arquivos são públicos (dado do governo dos EUA, uso comercial permiti
 ```
 ELNINO/
 ├── ElNino.md               # Especificação completa (todas as fases)
-├── ElNinoTypes.ts          # Enums, URLs, limiares, SYNC_CONFIG, COLLECTION
-├── ElNinoModels.ts         # Modelos MongoDB enso_index_series e enso_outlook
-├── ElNinoService.ts        # Download, parsing, sincronização, classificação e episódios
+├── ElNinoTypes.ts          # Enums, URLs, limiares, regiões, regras de impacto, cota, SYNC_CONFIG, COLLECTION
+├── ElNinoModels.ts         # Modelos MongoDB enso_index_series, enso_outlook, enso_regional_outlook, enso_alert_cache e enso_api_usage
+├── ElNinoService.ts        # Download, parsing, sincronização, classificação, episódios e leitura Brasil
 ├── ElNinoController.ts     # Controllers HTTP
 ├── ElNinoRoutes.ts         # Definição de rotas
-├── ElNinoMiddleware.ts     # Validação de índices, datas, limite e tarefa
+├── ElNinoMiddleware.ts     # Validação de índices, datas, limite, tarefa, região, filtros de avisos e dias
 └── README.md               # Esta documentação
 ```
 
-Montado em `src/index.js` **depois** do `mongoose.connect` (módulo sync + Mongo), em `/api/enso`, e exposto no `/health` como `enso`.
+Montado em `src/index.js` **depois** do `mongoose.connect` (módulo sync + Mongo), em `/api/enso`, e exposto no `/health` como `enso`. Recebe `openMeteoService` e `nasaEonetService` já criados no `index.js`.
 
 ## 🧭 Classificação
 
@@ -77,6 +93,10 @@ Montado em `src/index.js` **depois** do `mongoose.connect` (módulo sync + Mongo
 | Tendência | Niño 3.4 semanal mais recente × média das 4 semanas anteriores (±0,2) |
 | Concordância | ONI, MEI, Niño 3.4 semanal e SOI (sinal invertido) classificados com o mesmo limiar de ±0,5 |
 | Status oficial | `ENSO Alert System Status` da última discussion, normalizado (`el_nino_advisory`, `la_nina_watch`, `not_active`, ...) |
+| Padrão regional | `BRAZIL_IMPACT_RULES` por fase e região: chuva e temperatura (`above`, `below`, `irregular`, `normal`), riscos, estações (`DJF`, `MAM`, `JJA`, `SON`) e camadas sugeridas |
+| Veredito da previsão | Média da anomalia de chuva dos próximos 3 meses × padrão esperado: `confirms` (mesmo sinal), `diverges` (sinal oposto) ou `neutral` (padrão `irregular`/`normal`, sem previsão ou anomalia abaixo de 10 mm) |
+| Severidade dos avisos | `Perigo Potencial` → `potential_danger` (1), `Perigo` → `danger` (2), `Grande Perigo` → `great_danger` (3) |
+| Grupo dos avisos | `rain` (chuva, tempestade, acumulado, granizo), `dry` (umidade, calor, seca, estiagem) ou `other` |
 
 ## 🛣️ Endpoints da API
 
@@ -189,16 +209,136 @@ Episódios históricos do RONI (estabelecidos ou em curso), do mais recente para
 
 `date` de cada probabilidade é o mês central do trimestre.
 
+### GET /api/enso/brazil-outlook
+
+Padrão esperado da fase atual, previsão sazonal e avisos ativos por região. Query `region` opcional (`north`, `northeast`, `midwest`, `southeast`, `south`). Retorna `503` enquanto não houver índices sincronizados.
+
+```json
+{
+  "phase": "el_nino",
+  "intensity": "very_strong",
+  "season": "DJF",
+  "regions": [
+    {
+      "region": "north",
+      "bbox": [-74, -13.7, -46, 5.3],
+      "pattern": {
+        "rain": "below",
+        "temperature": "above",
+        "risks": ["drought", "low_rivers", "fire", "smoke"],
+        "suggestedLayers": ["incendio-nasa", "eventos-naturais"],
+        "inSeason": true
+      },
+      "forecast": {
+        "runDate": "2026-12-21T00:00:00.000Z",
+        "months": [
+          { "month": "2026-12-01T00:00:00.000Z", "precipitationAnomaly": 0.07, "temperatureAnomaly": 1.47 },
+          { "month": "2027-01-01T00:00:00.000Z", "precipitationAnomaly": -63.8, "temperatureAnomaly": 2.2 },
+          { "month": "2027-02-01T00:00:00.000Z", "precipitationAnomaly": -51.37, "temperatureAnomaly": 2.3 }
+        ],
+        "meanPrecipitationAnomaly": -38.37,
+        "meanTemperatureAnomaly": 1.99
+      },
+      "agreement": "confirms",
+      "alerts": { "active": 2, "maxSeverity": "potential_danger" }
+    }
+  ],
+  "sources": [
+    { "name": "Open-Meteo (ECMWF SEAS5)", "url": "https://open-meteo.com/en/docs/seasonal-forecast-api" },
+    { "name": "INMET", "url": "https://alertas2.inmet.gov.br/" },
+    { "name": "CPTEC/INPE", "url": "https://clima.cptec.inpe.br/" }
+  ],
+  "attribution": { "name": "Open-Meteo", "url": "https://open-meteo.com/", "license": "CC BY 4.0" },
+  "updatedAt": "2026-12-21T00:00:00.000Z"
+}
+```
+
+`pattern` é `null` na fase neutra; `forecast` é `null` enquanto não houver execução regional.
+
+### GET /api/enso/alerts
+
+Avisos do INMET ainda não encerrados (ativos e futuros), do mais severo para o menos severo, sem o polígono. Query opcional: `region`, `uf` (sigla maiúscula, ex. `SP`), `severity` (`potential_danger`, `danger`, `great_danger`) e `group` (`rain`, `dry`, `other`).
+
+```json
+{
+  "count": 1,
+  "stale": false,
+  "fetchedAt": "2026-12-21T02:40:31.574Z",
+  "source": "INMET",
+  "sourceUrl": "https://alertas2.inmet.gov.br/",
+  "cemadenUrl": "http://mapainterativo.cemaden.gov.br/",
+  "alerts": [
+    {
+      "alertId": 56781,
+      "event": "Tempestade",
+      "group": "rain",
+      "severity": "potential_danger",
+      "severityLevel": 1,
+      "color": "#FFFE00",
+      "start": "2026-12-22T03:01:00.000Z",
+      "end": "2026-12-23T02:59:00.000Z",
+      "states": ["RS", "SC"],
+      "regions": ["south"],
+      "risks": ["Chuva entre 20 e 30 mm/h ou até 50 mm/dia ..."],
+      "instructions": ["Em caso de rajadas de vento, não se abrigue debaixo de árvores ..."],
+      "source": "INMET",
+      "fetchedAt": "2026-12-21T02:40:31.574Z",
+      "active": false
+    }
+  ]
+}
+```
+
+`stale` = `true` quando a última leitura bem-sucedida do INMET tem mais de 90 minutos; a lista continua sendo servida a partir do MongoDB.
+
+### GET /api/enso/signals
+
+Sinais observados por região nos últimos `days` dias (1–10, padrão 7).
+
+```json
+{
+  "days": 7,
+  "fires": {
+    "status": "ok",
+    "total": 366,
+    "byRegion": [{ "region": "north", "count": 57 }, { "region": "northeast", "count": 252 }],
+    "latestDate": "2026-12-20",
+    "source": "NASA FIRMS"
+  },
+  "events": {
+    "status": "ok",
+    "total": 0,
+    "byRegion": [{ "region": "north", "count": 0 }],
+    "items": [],
+    "fetchedAt": "2026-12-21T02:40:32.949Z",
+    "source": "NASA EONET",
+    "sourceUrl": "https://eonet.gsfc.nasa.gov/"
+  },
+  "alerts": {
+    "total": 4,
+    "byRegion": [{ "region": "north", "count": 2 }],
+    "bySeverity": [{ "severity": "potential_danger", "count": 4 }],
+    "stale": false,
+    "fetchedAt": "2026-12-21T02:40:31.574Z"
+  },
+  "globalTemperature": { "year": 2026, "month": "Sep", "anomaly": 1.38, "source": "NASA GISTEMP" }
+}
+```
+
+`byRegion` sempre traz as 5 regiões. `status` = `unavailable` quando não há focos gravados no período ou o EONET ainda não foi lido.
+
 ### GET /api/enso/sync-status
 
-`{ isRunning, tasks: { indices: { isSyncing, lastSyncTime, lastError, interval }, outlook: { ... } } }`.
+`{ isRunning, tasks: { indices | outlook | regional | alerts: { isSyncing, lastSyncTime, lastError, interval } }, budgets: { open_meteo: { usedToday, dailyBudget, dailyLimit, budgetExhausted } } }`.
 
 ### POST /api/enso/sync
 
-Executa uma tarefa sob demanda. Query `task` = `indices` (padrão) | `outlook`.
+Executa uma tarefa sob demanda. Query `task` = `indices` (padrão) | `outlook` | `regional` | `alerts`.
 
 - `indices`: `{ message, task, upserted, modified, sources: [{ file, state, records, error? }] }`, com `state` = `updated` | `unchanged` | `failed`.
 - `outlook`: `{ message, task, issuedAt, probabilities }`.
+- `regional`: `{ message, task, runDate, skipped, regions, points, apiCalls }`. A execução manual roda mesmo que já exista a do dia, mas também reserva cota e falha com `500` se o orçamento acabou.
+- `alerts`: `{ message, task, alerts, removed, events }`.
 
 `400` para tarefa inválida; `409` se a mesma tarefa já estiver em andamento.
 
@@ -208,10 +348,14 @@ Executa uma tarefa sob demanda. Query `task` = `indices` (padrão) | `outlook`.
 |--------|-----------|--------|
 | `indices` | `30 15 * * *` (diário) | Todos os arquivos de índices (11 downloads em paralelo) |
 | `outlook` | `0 16 * * 4` (quinta-feira) | Discussion + probabilidades do CPC |
+| `regional` | `0 7 * * *` (diário) | Open-Meteo Seasonal (14 pontos, 1 requisição) |
+| `alerts` | `*/30 * * * *` | INMET (avisos ativos) + NASA EONET (eventos abertos dos últimos 30 dias) |
 
 - Cada tarefa roda uma vez ao iniciar o serviço e tem trava própria (`isSyncing`).
 - Índices: um hash SHA-1 em memória pula o parsing quando o arquivo não mudou; gravação idempotente com `bulkWrite` + `upsert` pela chave única `{ index, date }`. Falha em um arquivo não interrompe os outros; o erro fica em `tasks.indices.lastError`.
 - Outlook: `upsert` pela chave única `issuedAt` (um documento por emissão, mantendo o histórico).
+- Regional: pulada se já existe execução do dia; grava a média dos pontos por região e os pontos individuais com `upsert` pela chave `{ region, runDate }`.
+- Alertas: INMET e EONET rodam em paralelo e um não bloqueia o outro. Os avisos são deduplicados por `id` (o mesmo aviso pode vir em `hoje` e `futuro`), gravados com `upsert` por `alertId`, e os que saíram do snapshot são removidos. Se o INMET falhar após as 3 novas tentativas, os avisos gravados continuam sendo servidos com `stale`. Os eventos do EONET ficam em memória.
 
 ## 🗄️ Estrutura de Dados
 
@@ -243,9 +387,48 @@ Coleção `enso_outlook` (1 documento por emissão):
 | `probabilities` | `[{ season, date, laNina, neutral, elNino }]` |
 | `sources` | `[{ name, url }]` |
 
+Coleção `enso_regional_outlook` (5 documentos por dia, TTL de 90 dias em `runDate`):
+
+| Campo | Tipo |
+|-------|------|
+| `region` | `north` \| `northeast` \| `midwest` \| `southeast` \| `south` |
+| `runDate` | Date (dia UTC da execução) |
+| `months` | `[{ month, precipitationAnomaly, temperatureAnomaly }]` (média dos pontos) |
+| `points` | `[{ name, lat, lon, months }]` |
+| `source`, `sourceUrl` | string |
+
+Índice único: `{ region: 1, runDate: 1 }`.
+
+Coleção `enso_alert_cache` (1 documento por aviso, TTL em `expiresAt` = fim do aviso + 1 dia):
+
+| Campo | Tipo |
+|-------|------|
+| `alertId` | number (único) |
+| `event`, `color`, `source` | string |
+| `group` | `rain` \| `dry` \| `other` |
+| `severity`, `severityLevel` | string, 1–3 |
+| `start`, `end`, `fetchedAt`, `expiresAt` | Date |
+| `states` | siglas de UF |
+| `regions` | regiões |
+| `risks`, `instructions` | string[] |
+| `geometry` | GeoJSON do polígono do aviso |
+
+Índice: `{ regions: 1, severityLevel: -1 }`.
+
+Coleção `enso_api_usage` (contador de cota, TTL de 7 dias em `lastCallAt`):
+
+| Campo | Tipo |
+|-------|------|
+| `provider` | `open_meteo` |
+| `day` | string `YYYY-MM-DD` (UTC) |
+| `count` | number |
+| `lastCallAt` | Date |
+
+Índice único: `{ provider: 1, day: 1 }`.
+
 ## 🧪 Testes
 
-`src/__tests__/ElNino/ElNino.test.js` — integração real (NOAA CPC / PSL + MongoDB), sem mocks:
+`src/__tests__/ElNino/ElNino.test.js` — integração real (NOAA CPC / PSL, Open-Meteo, INMET, NASA EONET + MongoDB), sem mocks:
 
 ```bash
 npx jest src/__tests__/ElNino

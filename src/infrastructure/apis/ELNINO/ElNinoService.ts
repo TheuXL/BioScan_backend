@@ -4,10 +4,51 @@ import * as cron from 'node-cron';
 import { FilterQuery } from 'mongoose';
 import {
   AGREEMENT_INDICES,
+  ALERT_GROUP_KEYWORDS,
+  ALERT_SEVERITY_BY_NAME,
+  ALERT_SEVERITY_LEVEL,
+  API_BUDGET,
   API_CONFIG,
   ATMOSPHERIC_FILES,
+  AlertFilters,
+  AlertGroup,
+  AlertSeverity,
+  AlertsSyncResult,
+  ApiBudgetStatus,
+  ApiProvider,
+  BRAZIL_BBOX,
+  BRAZIL_IMPACT_RULES,
+  BRAZIL_REGION_BBOXES,
+  BRAZIL_REGION_POINTS,
+  BRAZIL_REGION_PRIORITY,
+  Bbox,
+  BrazilOutlook,
+  BrazilRegion,
+  CEMADEN_URL,
+  CPTEC_URL,
+  ClimateSeason,
+  EONET_CONFIG,
   EnsoAgreement,
+  EnsoAlert,
   EnsoAlertStatus,
+  EnsoAlertsResponse,
+  EnsoSignals,
+  EonetSignalEvent,
+  ForecastAgreement,
+  GISTEMP_SOURCE_NAME,
+  INMET_CONFIG,
+  ImpactLevel,
+  REGIONAL_CONFIG,
+  REGION_BY_NAME,
+  RegionCount,
+  RegionOutlook,
+  RegionalMonth,
+  RegionalPointForecast,
+  RegionalSyncResult,
+  SEASON_BY_MONTH,
+  SignalStatus,
+  SyncTaskOptions,
+  UF_BY_STATE_NAME,
   EnsoEpisode,
   EnsoForecast,
   EnsoFrequency,
@@ -45,7 +86,72 @@ import {
   THRESHOLDS,
   WEEKLY_INDEX_ORDER
 } from './ElNinoTypes';
-import { EnsoIndexSeriesModel, EnsoOutlookModel, IEnsoIndexSeries } from './ElNinoModels';
+import {
+  EnsoAlertModel,
+  EnsoApiUsageModel,
+  EnsoIndexSeriesModel,
+  EnsoOutlookModel,
+  EnsoRegionalOutlookModel,
+  IEnsoAlert,
+  IEnsoIndexSeries,
+  IEnsoRegionalOutlook
+} from './ElNinoModels';
+import { OpenMeteoService } from '../OpenMeteo/OpenMeteoService';
+import { NasaEonetService } from '../NASA/NasaEonet/NasaEonetService';
+import { NasaFireModel } from '../NASA/NasaFire/NasaFireModels';
+import { GlobalTemperatureModel } from '../NASA/NasaGistemp/NasaGistempModels';
+import { StationType } from '../NASA/NasaGistemp/NasaGistempTypes';
+
+const MS_PER_DAY = 86400000;
+const MS_PER_MINUTE = 60000;
+
+interface ElNinoServiceConfig {
+  baseUrl?: string;
+  openMeteoService?: Pick<OpenMeteoService, 'getSeasonal'>;
+  nasaEonetService?: Pick<NasaEonetService, 'getEvents'>;
+}
+
+interface InmetRawAlert {
+  id: number;
+  descricao: string;
+  severidade: string;
+  aviso_cor: string;
+  inicio: string;
+  fim: string;
+  estados?: string;
+  regioes?: string;
+  riscos?: string[];
+  instrucoes?: string[];
+  poligono?: string;
+  encerrado?: boolean;
+}
+
+interface InmetResponse {
+  hoje?: InmetRawAlert[];
+  futuro?: InmetRawAlert[];
+}
+
+interface SeasonalLocation {
+  monthly?: {
+    time?: string[];
+    precipitation_anomaly?: (number | null)[];
+    temperature_2m_anomaly?: (number | null)[];
+  };
+}
+
+interface EonetRawEvent {
+  id: string;
+  title: string;
+  link?: string;
+  categories?: { id: number | string; title: string }[];
+  geometries?: { date: string; type: string; coordinates: unknown }[];
+}
+
+interface AlertStats {
+  total: number;
+  byRegion: { region: BrazilRegion; count: number; maxLevel: number }[];
+  bySeverity: { severity: AlertSeverity; count: number }[];
+}
 
 interface SourceFile {
   url: string;
@@ -75,23 +181,42 @@ type StoredPoint = Pick<IEnsoIndexSeries, 'date' | 'label' | 'value' | 'total'>;
 
 export class ElNinoService {
   private client: AxiosInstance;
+  private inmetClient: AxiosInstance;
   private baseUrl: string;
+  private openMeteoService: Pick<OpenMeteoService, 'getSeasonal'>;
+  private nasaEonetService: Pick<NasaEonetService, 'getEvents'>;
   private cronJobs: cron.ScheduledTask[] = [];
   private isRunning = false;
   private sourceHashes = new Map<string, string>();
+  private alertsFetchedAt: Date | null = null;
+  private eonetEvents: EonetSignalEvent[] = [];
+  private eonetFetchedAt: Date | null = null;
+  private budgetUsage: Record<ApiProvider, { day: string; count: number }> = {
+    [ApiProvider.OPEN_METEO]: { day: '', count: 0 }
+  };
   private taskState: Record<EnsoSyncTask, TaskState> = {
     [EnsoSyncTask.INDICES]: { isSyncing: false, lastSyncTime: null, lastError: null },
-    [EnsoSyncTask.OUTLOOK]: { isSyncing: false, lastSyncTime: null, lastError: null }
+    [EnsoSyncTask.OUTLOOK]: { isSyncing: false, lastSyncTime: null, lastError: null },
+    [EnsoSyncTask.REGIONAL]: { isSyncing: false, lastSyncTime: null, lastError: null },
+    [EnsoSyncTask.ALERTS]: { isSyncing: false, lastSyncTime: null, lastError: null }
   };
 
-  constructor(config?: { baseUrl?: string }) {
+  constructor(config?: ElNinoServiceConfig) {
     this.baseUrl = config?.baseUrl || API_CONFIG.BASE_URL;
+    this.openMeteoService = config?.openMeteoService ?? new OpenMeteoService();
+    this.nasaEonetService = config?.nasaEonetService ?? new NasaEonetService();
     this.client = axios.create({
       timeout: 60000,
       responseType: 'text',
       headers: {
         'User-Agent': 'BioScan-Backend/1.0',
         'Accept': 'text/plain, text/html'
+      }
+    });
+    this.inmetClient = axios.create({
+      timeout: INMET_CONFIG.TIMEOUT_MS,
+      headers: {
+        'Accept': 'application/json'
       }
     });
   }
@@ -155,8 +280,20 @@ export class ElNinoService {
     }
   }
 
-  syncTask(task: EnsoSyncTask): Promise<SyncResult | OutlookSyncResult> {
-    return task === EnsoSyncTask.OUTLOOK ? this.syncOutlook() : this.syncIndices();
+  syncTask(
+    task: EnsoSyncTask,
+    options: SyncTaskOptions = { force: false }
+  ): Promise<SyncResult | OutlookSyncResult | RegionalSyncResult | AlertsSyncResult> {
+    switch (task) {
+      case EnsoSyncTask.OUTLOOK:
+        return this.syncOutlook();
+      case EnsoSyncTask.REGIONAL:
+        return this.syncRegional(options.force);
+      case EnsoSyncTask.ALERTS:
+        return this.syncAlerts();
+      default:
+        return this.syncIndices();
+    }
   }
 
   async syncIndices(): Promise<SyncResult> {
@@ -201,6 +338,298 @@ export class ElNinoService {
         error: null
       };
     });
+  }
+
+  async syncRegional(force: boolean): Promise<RegionalSyncResult> {
+    return this.runTask<RegionalSyncResult>(EnsoSyncTask.REGIONAL, async () => {
+      const runDate = new Date(`${this.utcDay()}T00:00:00Z`);
+      const regions = Object.values(BrazilRegion);
+      const points = regions.flatMap((region) => BRAZIL_REGION_POINTS[region].map((point) => ({ region, point })));
+
+      if (!force && await EnsoRegionalOutlookModel.exists({ runDate })) {
+        return { result: { runDate, skipped: true, regions: 0, points: 0, apiCalls: 0 }, error: null };
+      }
+
+      const apiCalls = points.length * Math.ceil(REGIONAL_CONFIG.FORECAST_DAYS / REGIONAL_CONFIG.DAYS_PER_CALL);
+      await this.reserveApiCalls(ApiProvider.OPEN_METEO, apiCalls);
+
+      const data = await this.openMeteoService.getSeasonal({
+        latitude: points.map(({ point }) => point.lat).join(','),
+        longitude: points.map(({ point }) => point.lon).join(','),
+        monthly: REGIONAL_CONFIG.VARIABLES
+      });
+      const locations = (Array.isArray(data) ? data : [data]) as SeasonalLocation[];
+      if (locations.length !== points.length) {
+        throw new Error(`Open-Meteo seasonal returned ${locations.length} locations for ${points.length} points.`);
+      }
+
+      const forecasts = points.map(({ region, point }, position) => ({
+        region,
+        forecast: { ...point, months: this.parseSeasonalMonths(locations[position]) }
+      }));
+
+      await EnsoRegionalOutlookModel.bulkWrite(
+        regions.map((region) => {
+          const regionPoints = forecasts.filter((item) => item.region === region).map((item) => item.forecast);
+          return {
+            updateOne: {
+              filter: { region, runDate },
+              update: {
+                $set: {
+                  months: this.averageMonths(regionPoints),
+                  points: regionPoints,
+                  source: REGIONAL_CONFIG.SOURCE_NAME,
+                  sourceUrl: REGIONAL_CONFIG.SOURCE_URL
+                }
+              },
+              upsert: true
+            }
+          };
+        }),
+        { ordered: false }
+      );
+      console.log(`[${new Date().toISOString()}] ENSO regional sync completed: ${regions.length} regions, ${points.length} points, ${apiCalls} Open-Meteo calls.`);
+
+      return {
+        result: { runDate, skipped: false, regions: regions.length, points: points.length, apiCalls },
+        error: null
+      };
+    });
+  }
+
+  async syncAlerts(): Promise<AlertsSyncResult> {
+    return this.runTask(EnsoSyncTask.ALERTS, async () => {
+      const [inmet, eonet] = await Promise.allSettled([this.syncInmetAlerts(), this.syncEonetEvents()]);
+      const errors = [
+        inmet.status === 'rejected' ? `INMET: ${this.toMessage(inmet.reason)}` : null,
+        eonet.status === 'rejected' ? `EONET: ${this.toMessage(eonet.reason)}` : null
+      ].filter((error): error is string => error !== null);
+      const result: AlertsSyncResult = {
+        alerts: inmet.status === 'fulfilled' ? inmet.value.alerts : 0,
+        removed: inmet.status === 'fulfilled' ? inmet.value.removed : 0,
+        events: eonet.status === 'fulfilled' ? eonet.value : 0
+      };
+
+      console.log(`[${new Date().toISOString()}] ENSO alerts sync completed: ${result.alerts} INMET alerts, ${result.removed} removed, ${result.events} EONET events, ${errors.length} failed.`);
+
+      return { result, error: errors.length > 0 ? errors.join('; ') : null };
+    });
+  }
+
+  private async syncInmetAlerts(): Promise<{ alerts: number; removed: number }> {
+    const fetchedAt = new Date();
+    const alerts = this.normalizeInmetAlerts(await this.fetchInmetAlerts(), fetchedAt);
+
+    if (alerts.length > 0) {
+      await EnsoAlertModel.bulkWrite(
+        alerts.map((alert) => ({
+          updateOne: { filter: { alertId: alert.alertId }, update: { $set: alert }, upsert: true }
+        })),
+        { ordered: false }
+      );
+    }
+    const { deletedCount } = await EnsoAlertModel.deleteMany({ alertId: { $nin: alerts.map((alert) => alert.alertId) } });
+    this.alertsFetchedAt = fetchedAt;
+
+    return { alerts: alerts.length, removed: deletedCount };
+  }
+
+  private async fetchInmetAlerts(): Promise<InmetResponse> {
+    const delays = INMET_CONFIG.RETRY_DELAYS_MS;
+
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        const response = await this.inmetClient.get<InmetResponse>(INMET_CONFIG.ALERTS_URL);
+        if (!response.data || typeof response.data !== 'object') {
+          throw new Error('Invalid INMET alerts response.');
+        }
+        return response.data;
+      } catch (error: unknown) {
+        if (attempt >= delays.length) {
+          throw error;
+        }
+        await new Promise((resolve) => setTimeout(resolve, delays[attempt]));
+      }
+    }
+  }
+
+  private normalizeInmetAlerts(data: InmetResponse, fetchedAt: Date): EnsoAlert[] {
+    const unique = new Map<number, InmetRawAlert>();
+    [...(data.hoje ?? []), ...(data.futuro ?? [])]
+      .filter((raw) => !raw.encerrado)
+      .forEach((raw) => unique.set(raw.id, raw));
+
+    return [...unique.values()].flatMap((raw) => {
+      const severity = ALERT_SEVERITY_BY_NAME[this.normalizeText(raw.severidade ?? '')];
+      const start = this.parseInmetDate(raw.inicio);
+      const end = this.parseInmetDate(raw.fim);
+      if (!severity || !start || !end) {
+        return [];
+      }
+
+      return [{
+        alertId: raw.id,
+        event: raw.descricao,
+        group: this.classifyAlertGroup(raw.descricao),
+        severity,
+        severityLevel: ALERT_SEVERITY_LEVEL[severity],
+        color: raw.aviso_cor,
+        start,
+        end,
+        states: this.splitList(raw.estados).flatMap((name) => UF_BY_STATE_NAME[this.normalizeText(name)] ?? []),
+        regions: this.splitList(raw.regioes).flatMap((name) => REGION_BY_NAME[this.normalizeText(name)] ?? []),
+        risks: (raw.riscos ?? []).map((text) => text.trim()).filter(Boolean),
+        instructions: (raw.instrucoes ?? []).map((text) => text.trim()).filter(Boolean),
+        geometry: this.parseGeometry(raw.poligono),
+        source: INMET_CONFIG.SOURCE_NAME,
+        fetchedAt,
+        expiresAt: new Date(end.getTime() + INMET_CONFIG.EXPIRY_GRACE_DAYS * MS_PER_DAY)
+      }];
+    });
+  }
+
+  private parseInmetDate(text?: string): Date | null {
+    const match = text?.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})/);
+    const date = match ? new Date(`${match[1]}T${match[2]}:00${INMET_CONFIG.UTC_OFFSET}`) : null;
+    return date && !Number.isNaN(date.getTime()) ? date : null;
+  }
+
+  private parseGeometry(text?: string): Record<string, unknown> | null {
+    if (!text) {
+      return null;
+    }
+    try {
+      const geometry: unknown = JSON.parse(text);
+      return geometry && typeof geometry === 'object' && 'type' in geometry ? geometry as Record<string, unknown> : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private classifyAlertGroup(event: string): AlertGroup {
+    const key = this.normalizeText(event);
+    const match = (Object.entries(ALERT_GROUP_KEYWORDS) as [AlertGroup, string[]][])
+      .find(([, keywords]) => keywords.some((keyword) => key.includes(keyword)));
+    return match ? match[0] : AlertGroup.OTHER;
+  }
+
+  private splitList(text?: string): string[] {
+    return (text ?? '').split(',').map((item) => item.trim()).filter(Boolean);
+  }
+
+  private async syncEonetEvents(): Promise<number> {
+    const data = await this.nasaEonetService.getEvents({ status: 'open', days: String(EONET_CONFIG.DAYS) }) as { events?: EonetRawEvent[] };
+    const categoryIds = EONET_CONFIG.CATEGORY_IDS.map(String);
+
+    this.eonetEvents = (data.events ?? []).flatMap((event) => {
+      const categories = event.categories ?? [];
+      const position = this.eventPosition(event);
+      if (!categories.some((category) => categoryIds.includes(String(category.id)))
+        || !position
+        || !this.insideBbox(position.lon, position.lat, BRAZIL_BBOX)) {
+        return [];
+      }
+
+      return [{
+        id: event.id,
+        title: event.title,
+        categories: categories.map((category) => category.title),
+        date: position.date,
+        lat: position.lat,
+        lon: position.lon,
+        region: this.findRegion(position.lon, position.lat),
+        link: event.link ?? EONET_CONFIG.SOURCE_URL
+      }];
+    });
+    this.eonetFetchedAt = new Date();
+
+    return this.eonetEvents.length;
+  }
+
+  private eventPosition(event: EonetRawEvent): { lon: number; lat: number; date: Date } | null {
+    const geometry = event.geometries?.[event.geometries.length - 1];
+    if (!geometry || !Array.isArray(geometry.coordinates)) {
+      return null;
+    }
+
+    const ring = geometry.type === 'Point'
+      ? [geometry.coordinates as number[]]
+      : (geometry.coordinates as number[][][])[0] ?? [];
+    const lon = this.average(ring.map((coordinate) => coordinate[0]));
+    const lat = this.average(ring.map((coordinate) => coordinate[1]));
+
+    return lon !== null && lat !== null ? { lon, lat, date: new Date(geometry.date) } : null;
+  }
+
+  private insideBbox(lon: number, lat: number, [west, south, east, north]: Bbox): boolean {
+    return lon >= west && lon <= east && lat >= south && lat <= north;
+  }
+
+  private findRegion(lon: number, lat: number): BrazilRegion | null {
+    return BRAZIL_REGION_PRIORITY.find((region) => this.insideBbox(lon, lat, BRAZIL_REGION_BBOXES[region])) ?? null;
+  }
+
+  private parseSeasonalMonths(location: SeasonalLocation): RegionalMonth[] {
+    const times = location?.monthly?.time ?? [];
+    if (times.length === 0) {
+      throw new Error('Open-Meteo seasonal returned no monthly data.');
+    }
+
+    return times.map((time, position) => ({
+      month: new Date(`${time.slice(0, 10)}T00:00:00Z`),
+      precipitationAnomaly: this.average([location.monthly?.precipitation_anomaly?.[position]]),
+      temperatureAnomaly: this.average([location.monthly?.temperature_2m_anomaly?.[position]])
+    }));
+  }
+
+  private averageMonths(points: RegionalPointForecast[]): RegionalMonth[] {
+    return (points[0]?.months ?? []).map((month, position) => ({
+      month: month.month,
+      precipitationAnomaly: this.average(points.map((point) => point.months[position]?.precipitationAnomaly)),
+      temperatureAnomaly: this.average(points.map((point) => point.months[position]?.temperatureAnomaly))
+    }));
+  }
+
+  private average(values: (number | null | undefined)[]): number | null {
+    const valid = values.filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+    if (valid.length === 0) {
+      return null;
+    }
+    return Math.round((valid.reduce((sum, value) => sum + value, 0) / valid.length) * 100) / 100;
+  }
+
+  private async reserveApiCalls(provider: ApiProvider, calls: number): Promise<void> {
+    const day = this.utcDay();
+    const { DAILY_BUDGET } = API_BUDGET[provider];
+    const usage = await EnsoApiUsageModel.findOneAndUpdate(
+      { provider, day },
+      { $inc: { count: calls }, $set: { lastCallAt: new Date() } },
+      { upsert: true, new: true }
+    ).lean();
+
+    if (usage.count > DAILY_BUDGET) {
+      const restored = await EnsoApiUsageModel.findOneAndUpdate({ provider, day }, { $inc: { count: -calls } }, { new: true }).lean();
+      this.budgetUsage[provider] = { day, count: restored?.count ?? usage.count - calls };
+      throw new Error(`${provider} daily budget exhausted (${this.budgetUsage[provider].count}/${DAILY_BUDGET}).`);
+    }
+
+    this.budgetUsage[provider] = { day, count: usage.count };
+  }
+
+  private async loadBudgetUsage(): Promise<void> {
+    const day = this.utcDay();
+    const documents = await EnsoApiUsageModel.find({ day }).lean();
+    documents.forEach((document) => {
+      this.budgetUsage[document.provider] = { day, count: document.count };
+    });
+  }
+
+  private utcDay(date: Date = new Date()): string {
+    return date.toISOString().slice(0, 10);
+  }
+
+  private toMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
   }
 
   private async fetchText(url: string): Promise<string> {
@@ -589,6 +1018,272 @@ export class ElNinoService {
     };
   }
 
+  async getBrazilOutlook(region?: BrazilRegion): Promise<BrazilOutlook | null> {
+    const status = await this.getStatus();
+    if (!status) {
+      return null;
+    }
+
+    const season = SEASON_BY_MONTH[new Date().getUTCMonth()];
+    const regions = region ? [region] : Object.values(BrazilRegion);
+    const [latestRun, alertStats] = await Promise.all([
+      EnsoRegionalOutlookModel.findOne().sort({ runDate: -1 }).select('runDate').lean(),
+      this.getActiveAlertStats()
+    ]);
+    const runs = latestRun
+      ? await EnsoRegionalOutlookModel.find({ runDate: latestRun.runDate, region: { $in: regions } }).lean()
+      : [];
+
+    return {
+      phase: status.phase,
+      intensity: status.intensity,
+      season,
+      regions: regions.map((item) => this.buildRegionOutlook(
+        item,
+        status.phase,
+        season,
+        runs.find((run) => run.region === item) ?? null,
+        alertStats
+      )),
+      sources: [
+        { name: REGIONAL_CONFIG.SOURCE_NAME, url: REGIONAL_CONFIG.SOURCE_URL },
+        { name: INMET_CONFIG.SOURCE_NAME, url: INMET_CONFIG.PORTAL_URL },
+        { name: 'CPTEC/INPE', url: CPTEC_URL }
+      ],
+      attribution: { name: 'Open-Meteo', url: REGIONAL_CONFIG.ATTRIBUTION_URL, license: REGIONAL_CONFIG.LICENSE },
+      updatedAt: latestRun?.runDate ?? null
+    };
+  }
+
+  private buildRegionOutlook(
+    region: BrazilRegion,
+    phase: EnsoPhase,
+    season: ClimateSeason,
+    run: Pick<IEnsoRegionalOutlook, 'runDate' | 'months'> | null,
+    alertStats: AlertStats
+  ): RegionOutlook {
+    const rule = BRAZIL_IMPACT_RULES.find((item) => item.phase === phase && item.region === region);
+    const currentMonth = new Date(`${this.utcDay().slice(0, 7)}-01T00:00:00Z`);
+    const months = (run?.months ?? [])
+      .filter((month) => month.month >= currentMonth)
+      .slice(0, REGIONAL_CONFIG.OUTLOOK_MONTHS)
+      .map(({ month, precipitationAnomaly, temperatureAnomaly }) => ({ month, precipitationAnomaly, temperatureAnomaly }));
+    const meanPrecipitationAnomaly = this.average(months.map((month) => month.precipitationAnomaly));
+    const regionAlerts = alertStats.byRegion.find((item) => item.region === region);
+
+    return {
+      region,
+      bbox: BRAZIL_REGION_BBOXES[region],
+      pattern: rule
+        ? {
+          rain: rule.rain,
+          temperature: rule.temperature,
+          risks: rule.risks,
+          suggestedLayers: rule.suggestedLayers,
+          inSeason: rule.seasons.includes(season)
+        }
+        : null,
+      forecast: run && months.length > 0
+        ? {
+          runDate: run.runDate,
+          months,
+          meanPrecipitationAnomaly,
+          meanTemperatureAnomaly: this.average(months.map((month) => month.temperatureAnomaly))
+        }
+        : null,
+      agreement: this.compareForecast(rule?.rain, meanPrecipitationAnomaly),
+      alerts: {
+        active: regionAlerts?.count ?? 0,
+        maxSeverity: regionAlerts ? this.severityFromLevel(regionAlerts.maxLevel) : null
+      }
+    };
+  }
+
+  private compareForecast(expected: ImpactLevel | undefined, anomaly: number | null): ForecastAgreement {
+    if ((expected !== ImpactLevel.ABOVE && expected !== ImpactLevel.BELOW)
+      || anomaly === null
+      || Math.abs(anomaly) < REGIONAL_CONFIG.RAIN_TOLERANCE_MM) {
+      return ForecastAgreement.NEUTRAL;
+    }
+    return (anomaly > 0) === (expected === ImpactLevel.ABOVE) ? ForecastAgreement.CONFIRMS : ForecastAgreement.DIVERGES;
+  }
+
+  private severityFromLevel(level: number): AlertSeverity | null {
+    const match = (Object.entries(ALERT_SEVERITY_LEVEL) as [AlertSeverity, number][]).find(([, value]) => value === level);
+    return match ? match[0] : null;
+  }
+
+  async getAlerts(filters: AlertFilters = {}): Promise<EnsoAlertsResponse> {
+    const query: FilterQuery<IEnsoAlert> = {
+      end: { $gte: new Date() },
+      ...(filters.region ? { regions: filters.region } : {}),
+      ...(filters.uf ? { states: filters.uf } : {}),
+      ...(filters.severity ? { severity: filters.severity } : {}),
+      ...(filters.group ? { group: filters.group } : {})
+    };
+    const [documents, fetchedAt] = await Promise.all([
+      EnsoAlertModel.find(query)
+        .select('-_id -__v -geometry -expiresAt -createdAt -updatedAt')
+        .sort({ severityLevel: -1, start: 1 })
+        .lean(),
+      this.getAlertsFetchedAt()
+    ]);
+    const now = Date.now();
+
+    return {
+      count: documents.length,
+      stale: this.isAlertsStale(fetchedAt),
+      fetchedAt,
+      source: INMET_CONFIG.SOURCE_NAME,
+      sourceUrl: INMET_CONFIG.PORTAL_URL,
+      cemadenUrl: CEMADEN_URL,
+      alerts: documents.map((document) => ({ ...document, active: document.start.getTime() <= now }))
+    };
+  }
+
+  async getSignals(days: number): Promise<EnsoSignals> {
+    const [fires, alertStats, fetchedAt, globalTemperature] = await Promise.all([
+      this.countFiresByRegion(days),
+      this.getActiveAlertStats(),
+      this.getAlertsFetchedAt(),
+      this.getLatestGlobalTemperature()
+    ]);
+    const eventCounts = new Map<BrazilRegion, number>();
+    this.eonetEvents.forEach((event) => {
+      if (event.region) {
+        eventCounts.set(event.region, (eventCounts.get(event.region) ?? 0) + 1);
+      }
+    });
+
+    return {
+      days,
+      fires,
+      events: {
+        status: this.eonetFetchedAt ? SignalStatus.OK : SignalStatus.UNAVAILABLE,
+        total: this.eonetEvents.length,
+        byRegion: this.toRegionCounts(eventCounts),
+        items: this.eonetEvents,
+        fetchedAt: this.eonetFetchedAt,
+        source: EONET_CONFIG.SOURCE_NAME,
+        sourceUrl: EONET_CONFIG.SOURCE_URL
+      },
+      alerts: {
+        total: alertStats.total,
+        byRegion: this.toRegionCounts(new Map(alertStats.byRegion.map((item) => [item.region, item.count]))),
+        bySeverity: alertStats.bySeverity,
+        stale: this.isAlertsStale(fetchedAt),
+        fetchedAt
+      },
+      globalTemperature
+    };
+  }
+
+  private async countFiresByRegion(days: number): Promise<EnsoSignals['fires']> {
+    const from = this.utcDay(new Date(Date.now() - (days - 1) * MS_PER_DAY));
+    const [west, south, east, north] = BRAZIL_BBOX;
+    const rows = await NasaFireModel.aggregate<{ _id: BrazilRegion | null; count: number; latestDate: string }>([
+      {
+        $match: {
+          acq_date: { $gte: from },
+          longitude: { $gte: west, $lte: east },
+          latitude: { $gte: south, $lte: north }
+        }
+      },
+      {
+        $group: {
+          _id: {
+            $switch: {
+              branches: BRAZIL_REGION_PRIORITY.map((region) => {
+                const [regionWest, regionSouth, regionEast, regionNorth] = BRAZIL_REGION_BBOXES[region];
+                return {
+                  case: {
+                    $and: [
+                      { $gte: ['$longitude', regionWest] },
+                      { $lte: ['$longitude', regionEast] },
+                      { $gte: ['$latitude', regionSouth] },
+                      { $lte: ['$latitude', regionNorth] }
+                    ]
+                  },
+                  then: region
+                };
+              }),
+              default: null
+            }
+          },
+          count: { $sum: 1 },
+          latestDate: { $max: '$acq_date' }
+        }
+      }
+    ]);
+    const regionRows = rows.filter((row): row is typeof row & { _id: BrazilRegion } => row._id !== null);
+    const latestDate = rows.reduce<string | null>((latest, row) => (!latest || row.latestDate > latest ? row.latestDate : latest), null);
+
+    return {
+      status: rows.length > 0 ? SignalStatus.OK : SignalStatus.UNAVAILABLE,
+      total: regionRows.reduce((sum, row) => sum + row.count, 0),
+      byRegion: this.toRegionCounts(new Map(regionRows.map((row) => [row._id, row.count]))),
+      latestDate,
+      source: 'NASA FIRMS'
+    };
+  }
+
+  private async getActiveAlertStats(): Promise<AlertStats> {
+    const now = new Date();
+    const [result] = await EnsoAlertModel.aggregate<{
+      total: { count: number }[];
+      byRegion: { _id: BrazilRegion; count: number; maxLevel: number }[];
+      bySeverity: { _id: AlertSeverity; count: number }[];
+    }>([
+      { $match: { start: { $lte: now }, end: { $gte: now } } },
+      {
+        $facet: {
+          total: [{ $count: 'count' }],
+          byRegion: [
+            { $unwind: '$regions' },
+            { $group: { _id: '$regions', count: { $sum: 1 }, maxLevel: { $max: '$severityLevel' } } }
+          ],
+          bySeverity: [{ $group: { _id: '$severity', count: { $sum: 1 } } }]
+        }
+      }
+    ]);
+
+    return {
+      total: result?.total[0]?.count ?? 0,
+      byRegion: (result?.byRegion ?? []).map(({ _id, count, maxLevel }) => ({ region: _id, count, maxLevel })),
+      bySeverity: (result?.bySeverity ?? []).map(({ _id, count }) => ({ severity: _id, count }))
+    };
+  }
+
+  private async getAlertsFetchedAt(): Promise<Date | null> {
+    if (this.alertsFetchedAt) {
+      return this.alertsFetchedAt;
+    }
+    const latest = await EnsoAlertModel.findOne().sort({ fetchedAt: -1 }).select('fetchedAt').lean();
+    return latest?.fetchedAt ?? null;
+  }
+
+  private isAlertsStale(fetchedAt: Date | null): boolean {
+    return !fetchedAt || Date.now() - fetchedAt.getTime() > INMET_CONFIG.STALE_MINUTES * MS_PER_MINUTE;
+  }
+
+  private async getLatestGlobalTemperature(): Promise<EnsoSignals['globalTemperature']> {
+    const documents = await GlobalTemperatureModel.find({ stationType: StationType.LAND_OCEAN })
+      .sort({ year: -1 })
+      .limit(MONTH_LABELS.length)
+      .lean();
+    const latest = documents
+      .filter((document) => document.year === documents[0]?.year)
+      .sort((a, b) => (MONTH_NUMBER[b.month.toUpperCase()] ?? 0) - (MONTH_NUMBER[a.month.toUpperCase()] ?? 0))[0];
+
+    return latest
+      ? { year: latest.year, month: latest.month, anomaly: latest.anomaly, source: GISTEMP_SOURCE_NAME }
+      : null;
+  }
+
+  private toRegionCounts(counts: Map<BrazilRegion, number>): RegionCount[] {
+    return Object.values(BrazilRegion).map((region) => ({ region, count: counts.get(region) ?? 0 }));
+  }
+
   private classifyPhase(value: number): EnsoPhase {
     if (value >= THRESHOLDS.PHASE) {
       return EnsoPhase.EL_NINO;
@@ -675,14 +1370,19 @@ export class ElNinoService {
       return null;
     }
 
-    const key = text
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
+    const key = this.normalizeText(text)
       .replace(/[^a-z]+/g, '_')
       .replace(/^_+|_+$/g, '');
 
     return (Object.values(EnsoAlertStatus) as string[]).includes(key) ? key as EnsoAlertStatus : null;
+  }
+
+  private normalizeText(text: string): string {
+    return text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
   }
 
   private computeTrend(weeklyDesc: StoredPoint[]): EnsoTrend | null {
@@ -729,6 +1429,7 @@ export class ElNinoService {
 
     const tasks = Object.values(EnsoSyncTask);
     console.log(`Starting ENSO Sync Service (${tasks.map((task) => `${task}: ${SYNC_CONFIG[task].INTERVAL}`).join(', ')})`);
+    this.loadBudgetUsage().catch((error: unknown) => console.error('ENSO budget usage load failed:', this.toMessage(error)));
 
     this.cronJobs = tasks.map((task) => {
       this.runScheduledTask(task, 'Initial');
@@ -752,10 +1453,20 @@ export class ElNinoService {
     const tasks = Object.fromEntries(
       Object.values(EnsoSyncTask).map((task) => [task, { ...this.taskState[task], interval: SYNC_CONFIG[task].INTERVAL }])
     ) as Record<EnsoSyncTask, TaskSyncStatus>;
+    const today = this.utcDay();
+    const budgets = Object.fromEntries(
+      Object.values(ApiProvider).map((provider) => {
+        const usage = this.budgetUsage[provider];
+        const usedToday = usage.day === today ? usage.count : 0;
+        const { DAILY_LIMIT, DAILY_BUDGET } = API_BUDGET[provider];
+        return [provider, { usedToday, dailyBudget: DAILY_BUDGET, dailyLimit: DAILY_LIMIT, budgetExhausted: usedToday >= DAILY_BUDGET }];
+      })
+    ) as Record<ApiProvider, ApiBudgetStatus>;
 
     return {
       isRunning: this.isRunning,
-      tasks
+      tasks,
+      budgets
     };
   }
 }

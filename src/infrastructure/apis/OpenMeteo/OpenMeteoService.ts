@@ -74,6 +74,14 @@ export class OpenMeteoService {
     return response.data;
   }
 
+  async getSeasonal(params: Record<string, string>): Promise<unknown> {
+    const response = await this.client.get<unknown>(API_CONFIG.SEASONAL, { params });
+    if (response.status !== 200 || response.data === undefined) {
+      throw new Error(`Open-Meteo seasonal failed. HTTP ${response.status}`);
+    }
+    return response.data;
+  }
+
   /** Normaliza req.query do Express para parâmetros Open-Meteo. */
   parseExpressQuery(query: Record<string, unknown>): Record<string, string> {
     return this.toParamRecord(query);

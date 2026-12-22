@@ -34,7 +34,68 @@ export enum EnsoAlertStatus {
 
 export enum EnsoSyncTask {
   INDICES = 'indices',
-  OUTLOOK = 'outlook'
+  OUTLOOK = 'outlook',
+  REGIONAL = 'regional',
+  ALERTS = 'alerts'
+}
+
+export enum BrazilRegion {
+  NORTH = 'north',
+  NORTHEAST = 'northeast',
+  MIDWEST = 'midwest',
+  SOUTHEAST = 'southeast',
+  SOUTH = 'south'
+}
+
+export enum ClimateSeason {
+  DJF = 'DJF',
+  MAM = 'MAM',
+  JJA = 'JJA',
+  SON = 'SON'
+}
+
+export enum ImpactLevel {
+  ABOVE = 'above',
+  BELOW = 'below',
+  NORMAL = 'normal',
+  IRREGULAR = 'irregular'
+}
+
+export enum ImpactRisk {
+  DROUGHT = 'drought',
+  LOW_RIVERS = 'low_rivers',
+  FIRE = 'fire',
+  SMOKE = 'smoke',
+  HEAT = 'heat',
+  HEAVY_RAIN = 'heavy_rain',
+  FLOOD = 'flood'
+}
+
+export enum ForecastAgreement {
+  CONFIRMS = 'confirms',
+  DIVERGES = 'diverges',
+  NEUTRAL = 'neutral'
+}
+
+export enum AlertGroup {
+  RAIN = 'rain',
+  DRY = 'dry',
+  OTHER = 'other'
+}
+
+export enum AlertSeverity {
+  POTENTIAL_DANGER = 'potential_danger',
+  DANGER = 'danger',
+  GREAT_DANGER = 'great_danger'
+}
+
+export enum ApiProvider {
+  OPEN_METEO = 'open_meteo'
+}
+
+export enum SignalStatus {
+  OK = 'ok',
+  UNAVAILABLE = 'unavailable'
 }
 
 export enum EnsoPhase {
@@ -81,7 +142,10 @@ export const PSL_SOURCE_NAME = 'NOAA PSL';
 
 export const COLLECTION = {
   INDEX_SERIES: 'enso_index_series',
-  OUTLOOK: 'enso_outlook'
+  OUTLOOK: 'enso_outlook',
+  REGIONAL_OUTLOOK: 'enso_regional_outlook',
+  ALERTS: 'enso_alert_cache',
+  API_USAGE: 'enso_api_usage'
 } as const;
 
 export const SYNC_CONFIG: Record<EnsoSyncTask, { INTERVAL: string; TIMEZONE: string }> = {
@@ -92,8 +156,299 @@ export const SYNC_CONFIG: Record<EnsoSyncTask, { INTERVAL: string; TIMEZONE: str
   [EnsoSyncTask.OUTLOOK]: {
     INTERVAL: '0 16 * * 4',
     TIMEZONE: 'UTC'
+  },
+  [EnsoSyncTask.REGIONAL]: {
+    INTERVAL: '0 7 * * *',
+    TIMEZONE: 'UTC'
+  },
+  [EnsoSyncTask.ALERTS]: {
+    INTERVAL: '*/30 * * * *',
+    TIMEZONE: 'UTC'
   }
 };
+
+export const API_BUDGET: Record<ApiProvider, { DAILY_LIMIT: number; DAILY_BUDGET: number }> = {
+  [ApiProvider.OPEN_METEO]: {
+    DAILY_LIMIT: 10000,
+    DAILY_BUDGET: 8000
+  }
+};
+
+export const API_USAGE_RETENTION_DAYS = 7;
+
+export const REGIONAL_CONFIG = {
+  VARIABLES: 'precipitation_anomaly,temperature_2m_anomaly',
+  FORECAST_DAYS: 183,
+  DAYS_PER_CALL: 14,
+  OUTLOOK_MONTHS: 3,
+  RAIN_TOLERANCE_MM: 10,
+  RETENTION_DAYS: 90,
+  SOURCE_NAME: 'Open-Meteo (ECMWF SEAS5)',
+  SOURCE_URL: 'https://open-meteo.com/en/docs/seasonal-forecast-api',
+  ATTRIBUTION_URL: 'https://open-meteo.com/',
+  LICENSE: 'CC BY 4.0'
+} as const;
+
+export const INMET_CONFIG = {
+  ALERTS_URL: 'https://apiprevmet3.inmet.gov.br/avisos/ativos',
+  PORTAL_URL: 'https://alertas2.inmet.gov.br/',
+  SOURCE_NAME: 'INMET',
+  TIMEOUT_MS: 10000,
+  RETRY_DELAYS_MS: [1000, 3000, 9000],
+  STALE_MINUTES: 90,
+  EXPIRY_GRACE_DAYS: 1,
+  UTC_OFFSET: '-03:00'
+} as const;
+
+export const EONET_CONFIG = {
+  DAYS: 30,
+  CATEGORY_IDS: [6, 7, 8, 9, 10, 14, 18],
+  SOURCE_NAME: 'NASA EONET',
+  SOURCE_URL: 'https://eonet.gsfc.nasa.gov/'
+} as const;
+
+export const GISTEMP_SOURCE_NAME = 'NASA GISTEMP';
+
+export const CEMADEN_URL = 'http://mapainterativo.cemaden.gov.br/';
+
+export const CPTEC_URL = 'https://clima.cptec.inpe.br/';
+
+export const SIGNALS_DAYS = {
+  DEFAULT: 7,
+  MIN: 1,
+  MAX: 10
+} as const;
+
+export type Bbox = [number, number, number, number];
+
+export interface RegionPoint {
+  name: string;
+  lat: number;
+  lon: number;
+}
+
+export const BRAZIL_BBOX: Bbox = [-74, -33.8, -34.8, 5.3];
+
+export const BRAZIL_REGION_BBOXES: Record<BrazilRegion, Bbox> = {
+  [BrazilRegion.NORTH]: [-74, -13.7, -46, 5.3],
+  [BrazilRegion.NORTHEAST]: [-48.8, -18.4, -34.8, -1],
+  [BrazilRegion.MIDWEST]: [-61.7, -24.1, -45.9, -7.3],
+  [BrazilRegion.SOUTHEAST]: [-53.2, -25.4, -39.6, -14.2],
+  [BrazilRegion.SOUTH]: [-57.7, -33.8, -48, -22.5]
+};
+
+export const BRAZIL_REGION_PRIORITY: BrazilRegion[] = [
+  BrazilRegion.SOUTH,
+  BrazilRegion.SOUTHEAST,
+  BrazilRegion.NORTHEAST,
+  BrazilRegion.MIDWEST,
+  BrazilRegion.NORTH
+];
+
+export const BRAZIL_REGION_POINTS: Record<BrazilRegion, RegionPoint[]> = {
+  [BrazilRegion.NORTH]: [
+    { name: 'Manaus', lat: -3.1, lon: -60.02 },
+    { name: 'Belém', lat: -1.46, lon: -48.5 },
+    { name: 'Porto Velho', lat: -8.76, lon: -63.9 }
+  ],
+  [BrazilRegion.NORTHEAST]: [
+    { name: 'Fortaleza', lat: -3.73, lon: -38.52 },
+    { name: 'Petrolina', lat: -9.39, lon: -40.5 },
+    { name: 'Salvador', lat: -12.97, lon: -38.5 }
+  ],
+  [BrazilRegion.MIDWEST]: [
+    { name: 'Brasília', lat: -15.79, lon: -47.88 },
+    { name: 'Cuiabá', lat: -15.6, lon: -56.1 }
+  ],
+  [BrazilRegion.SOUTHEAST]: [
+    { name: 'São Paulo', lat: -23.55, lon: -46.63 },
+    { name: 'Belo Horizonte', lat: -19.92, lon: -43.94 },
+    { name: 'Rio de Janeiro', lat: -22.91, lon: -43.17 }
+  ],
+  [BrazilRegion.SOUTH]: [
+    { name: 'Porto Alegre', lat: -30.03, lon: -51.23 },
+    { name: 'Curitiba', lat: -25.43, lon: -49.27 },
+    { name: 'Florianópolis', lat: -27.6, lon: -48.55 }
+  ]
+};
+
+export const REGION_BY_NAME: Record<string, BrazilRegion> = {
+  norte: BrazilRegion.NORTH,
+  nordeste: BrazilRegion.NORTHEAST,
+  'centro-oeste': BrazilRegion.MIDWEST,
+  sudeste: BrazilRegion.SOUTHEAST,
+  sul: BrazilRegion.SOUTH
+};
+
+export const UF_BY_STATE_NAME: Record<string, string> = {
+  acre: 'AC',
+  alagoas: 'AL',
+  amapa: 'AP',
+  amazonas: 'AM',
+  bahia: 'BA',
+  ceara: 'CE',
+  'distrito federal': 'DF',
+  'espirito santo': 'ES',
+  goias: 'GO',
+  maranhao: 'MA',
+  'mato grosso': 'MT',
+  'mato grosso do sul': 'MS',
+  'minas gerais': 'MG',
+  para: 'PA',
+  paraiba: 'PB',
+  parana: 'PR',
+  pernambuco: 'PE',
+  piaui: 'PI',
+  'rio de janeiro': 'RJ',
+  'rio grande do norte': 'RN',
+  'rio grande do sul': 'RS',
+  rondonia: 'RO',
+  roraima: 'RR',
+  'santa catarina': 'SC',
+  'sao paulo': 'SP',
+  sergipe: 'SE',
+  tocantins: 'TO'
+};
+
+export const VALID_UFS: string[] = Object.values(UF_BY_STATE_NAME);
+
+export const ALERT_SEVERITY_BY_NAME: Record<string, AlertSeverity> = {
+  'perigo potencial': AlertSeverity.POTENTIAL_DANGER,
+  perigo: AlertSeverity.DANGER,
+  'grande perigo': AlertSeverity.GREAT_DANGER
+};
+
+export const ALERT_SEVERITY_LEVEL: Record<AlertSeverity, number> = {
+  [AlertSeverity.POTENTIAL_DANGER]: 1,
+  [AlertSeverity.DANGER]: 2,
+  [AlertSeverity.GREAT_DANGER]: 3
+};
+
+export const ALERT_GROUP_KEYWORDS: Record<AlertGroup.RAIN | AlertGroup.DRY, string[]> = {
+  [AlertGroup.RAIN]: ['chuva', 'tempestade', 'acumulado', 'granizo'],
+  [AlertGroup.DRY]: ['umidade', 'calor', 'seca', 'estiagem']
+};
+
+export const SEASON_BY_MONTH: ClimateSeason[] = [
+  ClimateSeason.DJF,
+  ClimateSeason.DJF,
+  ClimateSeason.MAM,
+  ClimateSeason.MAM,
+  ClimateSeason.MAM,
+  ClimateSeason.JJA,
+  ClimateSeason.JJA,
+  ClimateSeason.JJA,
+  ClimateSeason.SON,
+  ClimateSeason.SON,
+  ClimateSeason.SON,
+  ClimateSeason.DJF
+];
+
+export interface BrazilImpactRule {
+  phase: EnsoPhase;
+  region: BrazilRegion;
+  seasons: ClimateSeason[];
+  rain: ImpactLevel;
+  temperature: ImpactLevel;
+  risks: ImpactRisk[];
+  suggestedLayers: string[];
+}
+
+export const FIRE_LAYER_ID = 'incendio-nasa';
+export const EVENTS_LAYER_ID = 'eventos-naturais';
+
+export const BRAZIL_IMPACT_RULES: BrazilImpactRule[] = [
+  {
+    phase: EnsoPhase.EL_NINO,
+    region: BrazilRegion.NORTH,
+    seasons: [ClimateSeason.SON, ClimateSeason.DJF, ClimateSeason.MAM],
+    rain: ImpactLevel.BELOW,
+    temperature: ImpactLevel.ABOVE,
+    risks: [ImpactRisk.DROUGHT, ImpactRisk.LOW_RIVERS, ImpactRisk.FIRE, ImpactRisk.SMOKE],
+    suggestedLayers: [FIRE_LAYER_ID, EVENTS_LAYER_ID]
+  },
+  {
+    phase: EnsoPhase.EL_NINO,
+    region: BrazilRegion.NORTHEAST,
+    seasons: [ClimateSeason.DJF, ClimateSeason.MAM],
+    rain: ImpactLevel.BELOW,
+    temperature: ImpactLevel.ABOVE,
+    risks: [ImpactRisk.DROUGHT, ImpactRisk.HEAT],
+    suggestedLayers: [FIRE_LAYER_ID]
+  },
+  {
+    phase: EnsoPhase.EL_NINO,
+    region: BrazilRegion.MIDWEST,
+    seasons: [ClimateSeason.SON, ClimateSeason.DJF],
+    rain: ImpactLevel.IRREGULAR,
+    temperature: ImpactLevel.ABOVE,
+    risks: [ImpactRisk.HEAT, ImpactRisk.FIRE],
+    suggestedLayers: [FIRE_LAYER_ID]
+  },
+  {
+    phase: EnsoPhase.EL_NINO,
+    region: BrazilRegion.SOUTHEAST,
+    seasons: [ClimateSeason.SON, ClimateSeason.DJF],
+    rain: ImpactLevel.IRREGULAR,
+    temperature: ImpactLevel.ABOVE,
+    risks: [ImpactRisk.HEAT],
+    suggestedLayers: [FIRE_LAYER_ID]
+  },
+  {
+    phase: EnsoPhase.EL_NINO,
+    region: BrazilRegion.SOUTH,
+    seasons: [ClimateSeason.MAM, ClimateSeason.JJA, ClimateSeason.SON],
+    rain: ImpactLevel.ABOVE,
+    temperature: ImpactLevel.ABOVE,
+    risks: [ImpactRisk.HEAVY_RAIN, ImpactRisk.FLOOD],
+    suggestedLayers: [EVENTS_LAYER_ID]
+  },
+  {
+    phase: EnsoPhase.LA_NINA,
+    region: BrazilRegion.NORTH,
+    seasons: [ClimateSeason.DJF, ClimateSeason.MAM],
+    rain: ImpactLevel.ABOVE,
+    temperature: ImpactLevel.NORMAL,
+    risks: [ImpactRisk.HEAVY_RAIN, ImpactRisk.FLOOD],
+    suggestedLayers: [EVENTS_LAYER_ID]
+  },
+  {
+    phase: EnsoPhase.LA_NINA,
+    region: BrazilRegion.NORTHEAST,
+    seasons: [ClimateSeason.MAM],
+    rain: ImpactLevel.ABOVE,
+    temperature: ImpactLevel.NORMAL,
+    risks: [ImpactRisk.HEAVY_RAIN, ImpactRisk.FLOOD],
+    suggestedLayers: [EVENTS_LAYER_ID]
+  },
+  {
+    phase: EnsoPhase.LA_NINA,
+    region: BrazilRegion.MIDWEST,
+    seasons: [ClimateSeason.SON, ClimateSeason.DJF],
+    rain: ImpactLevel.IRREGULAR,
+    temperature: ImpactLevel.NORMAL,
+    risks: [ImpactRisk.FIRE],
+    suggestedLayers: [FIRE_LAYER_ID]
+  },
+  {
+    phase: EnsoPhase.LA_NINA,
+    region: BrazilRegion.SOUTHEAST,
+    seasons: [ClimateSeason.JJA],
+    rain: ImpactLevel.IRREGULAR,
+    temperature: ImpactLevel.BELOW,
+    risks: [ImpactRisk.DROUGHT],
+    suggestedLayers: [FIRE_LAYER_ID]
+  },
+  {
+    phase: EnsoPhase.LA_NINA,
+    region: BrazilRegion.SOUTH,
+    seasons: [ClimateSeason.SON, ClimateSeason.DJF, ClimateSeason.MAM],
+    rain: ImpactLevel.BELOW,
+    temperature: ImpactLevel.NORMAL,
+    risks: [ImpactRisk.DROUGHT, ImpactRisk.FIRE],
+    suggestedLayers: [FIRE_LAYER_ID, EVENTS_LAYER_ID]
+  }
+];
 
 export const PRIMARY_INDEX = EnsoIndex.RONI;
 
@@ -335,7 +690,167 @@ export interface TaskSyncStatus extends TaskState {
   interval: string;
 }
 
+export interface ApiBudgetStatus {
+  usedToday: number;
+  dailyBudget: number;
+  dailyLimit: number;
+  budgetExhausted: boolean;
+}
+
 export interface SyncStatus {
   isRunning: boolean;
   tasks: Record<EnsoSyncTask, TaskSyncStatus>;
+  budgets: Record<ApiProvider, ApiBudgetStatus>;
+}
+
+export interface SyncTaskOptions {
+  force: boolean;
+}
+
+export interface RegionalMonth {
+  month: Date;
+  precipitationAnomaly: number | null;
+  temperatureAnomaly: number | null;
+}
+
+export interface RegionalPointForecast extends RegionPoint {
+  months: RegionalMonth[];
+}
+
+export interface RegionalSyncResult {
+  runDate: Date;
+  skipped: boolean;
+  regions: number;
+  points: number;
+  apiCalls: number;
+}
+
+export interface EnsoAlert {
+  alertId: number;
+  event: string;
+  group: AlertGroup;
+  severity: AlertSeverity;
+  severityLevel: number;
+  color: string;
+  start: Date;
+  end: Date;
+  states: string[];
+  regions: BrazilRegion[];
+  risks: string[];
+  instructions: string[];
+  geometry: Record<string, unknown> | null;
+  source: string;
+  fetchedAt: Date;
+  expiresAt: Date;
+}
+
+export type EnsoAlertSummary = Omit<EnsoAlert, 'geometry' | 'expiresAt'> & { active: boolean };
+
+export interface AlertFilters {
+  region?: BrazilRegion;
+  uf?: string;
+  severity?: AlertSeverity;
+  group?: AlertGroup;
+}
+
+export interface EnsoAlertsResponse {
+  count: number;
+  stale: boolean;
+  fetchedAt: Date | null;
+  source: string;
+  sourceUrl: string;
+  cemadenUrl: string;
+  alerts: EnsoAlertSummary[];
+}
+
+export interface EonetSignalEvent {
+  id: string;
+  title: string;
+  categories: string[];
+  date: Date;
+  lat: number;
+  lon: number;
+  region: BrazilRegion | null;
+  link: string;
+}
+
+export interface AlertsSyncResult {
+  alerts: number;
+  removed: number;
+  events: number;
+}
+
+export interface RegionForecast {
+  runDate: Date;
+  months: RegionalMonth[];
+  meanPrecipitationAnomaly: number | null;
+  meanTemperatureAnomaly: number | null;
+}
+
+export interface RegionPattern {
+  rain: ImpactLevel;
+  temperature: ImpactLevel;
+  risks: ImpactRisk[];
+  suggestedLayers: string[];
+  inSeason: boolean;
+}
+
+export interface RegionOutlook {
+  region: BrazilRegion;
+  bbox: Bbox;
+  pattern: RegionPattern | null;
+  forecast: RegionForecast | null;
+  agreement: ForecastAgreement;
+  alerts: {
+    active: number;
+    maxSeverity: AlertSeverity | null;
+  };
+}
+
+export interface BrazilOutlook {
+  phase: EnsoPhase;
+  intensity: EnsoIntensity | null;
+  season: ClimateSeason;
+  regions: RegionOutlook[];
+  sources: EnsoSourceLink[];
+  attribution: { name: string; url: string; license: string };
+  updatedAt: Date | null;
+}
+
+export interface RegionCount {
+  region: BrazilRegion;
+  count: number;
+}
+
+export interface EnsoSignals {
+  days: number;
+  fires: {
+    status: SignalStatus;
+    total: number;
+    byRegion: RegionCount[];
+    latestDate: string | null;
+    source: string;
+  };
+  events: {
+    status: SignalStatus;
+    total: number;
+    byRegion: RegionCount[];
+    items: EonetSignalEvent[];
+    fetchedAt: Date | null;
+    source: string;
+    sourceUrl: string;
+  };
+  alerts: {
+    total: number;
+    byRegion: RegionCount[];
+    bySeverity: { severity: AlertSeverity; count: number }[];
+    stale: boolean;
+    fetchedAt: Date | null;
+  };
+  globalTemperature: {
+    year: number;
+    month: string;
+    anomaly: number;
+    source: string;
+  } | null;
 }

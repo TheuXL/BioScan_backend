@@ -46,8 +46,10 @@ Novo fornecedor de fogo: novo segmento `GET /api/fire/<slug>` + entrada no JSON 
 
 ## Duas formas de integração (conceito)
 
-1. **Sincronização + MongoDB** — a rotina de sync **descarrega** da fonte, **grava** no BioScan e os **GET** leem principalmente do banco. Inclui hoje, entre outros: **FIRMS**, **GISTEMP**, **nível do mar** (com live + snapshot conforme módulo), **Extinction/GBIF**.
-2. **Proxy on-demand** — BioScan **encaminha** o pedido à API externa. Com **Mongo ligado**, **OpenAQ** (lista e por recurso), **Open-Meteo**, **USGS**, **GFW**, **NASA EONET** e **EPA** `/ocean-pollution` (metadados / GeoJSON) podem gravar em **`proxy_cache_entries`** com modo **`delta` \| `snapshot` \| `hybrid_ttl`** por serviço (`.env`; ver `src/infrastructure/cache/`). Se o upstream falhar, há **fallback** ao último estado em cache quando existir (`bioscan_meta` no JSON). O **`GlobeController`** pode normalizar para `PontoGloboV1` ao lado disto (ex.: sismos Globe).
+Regra principal: **o acesso de um usuário nunca dispara uma requisição a uma fonte externa**. O backend chama as fontes, guarda o resultado no MongoDB e o serve para todos; cada fonte com cota tem orçamento de no máximo 80% do limite (ver **`Arquitetura.md`**, "Acesso às fontes externas").
+
+1. **Sincronização + MongoDB** — a rotina de sync (cron) **descarrega** da fonte em intervalos fixos, **grava** no BioScan e os **GET** leem do banco. Inclui, entre outros: **FIRMS**, **GISTEMP**, **nível do mar**, **Extinction/GBIF** e **ENSO**.
+2. **Cache sob demanda** — para dados que dependem de parâmetros do usuário (coordenada, bbox, id), a rota responde de **`proxy_cache_entries`** enquanto o âmbito estiver dentro do TTL; só um âmbito ausente ou vencido gera uma chamada à fonte, e o resultado vale para todos até vencer. Modos **`delta` \| `snapshot` \| `hybrid_ttl`** por serviço (`.env`; ver `src/infrastructure/cache/`). Usado por **OpenAQ** (lista e por recurso), **Open-Meteo**, **USGS**, **GFW**, **NASA EONET** e **EPA** `/ocean-pollution` (metadados / GeoJSON). Se a fonte falhar, a resposta usa o último estado em cache (`bioscan_meta` no JSON). O **`GlobeController`** pode normalizar para `PontoGloboV1` ao lado disto (ex.: sismos Globe).
 
 ---
 
@@ -78,7 +80,7 @@ Novo fornecedor de fogo: novo segmento `GET /api/fire/<slug>` + entrada no JSON 
 | `GET` | `/api/ocean` | Completo |
 | `GET` | `/api/ocean/epa` | Completo |
 
-### Proxies (formato upstream; sem persistência obrigatória)
+### Cache sob demanda (formato upstream)
 
 | Rotas principais | Estado |
 |------------------|--------|

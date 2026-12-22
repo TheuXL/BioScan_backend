@@ -143,7 +143,7 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/bio_scan_
     const extinctionRouter = express.Router();
     app.use('/api/extinction', createExtinctionRoutes(extinctionRouter, extinctionService));
 
-    const elNinoService = new ElNinoService();
+    const elNinoService = new ElNinoService({ openMeteoService, nasaEonetService });
     elNinoService.startSync();
     app.locals.elNinoService = elNinoService;
     const elNinoRouter = express.Router();
@@ -231,7 +231,7 @@ app.get('/health', (req, res) => {
       ? {
           mode: 'sync + read',
           basePath: '/api/enso',
-          source: 'NOAA CPC + PSL (RONI, ONI, Niño SST, MEI, SOI, trade winds, OLR, outlook)',
+          source: 'NOAA CPC + PSL (RONI, ONI, Niño SST, MEI, SOI, trade winds, OLR, outlook), Open-Meteo seasonal, INMET alerts, NASA EONET',
           sync: app.locals.elNinoService.getSyncStatus()
         }
       : {

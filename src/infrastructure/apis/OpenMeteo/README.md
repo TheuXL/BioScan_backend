@@ -19,6 +19,7 @@ OpenMeteo/
 - **Forecast:** [Open-Meteo Forecast](https://open-meteo.com/en/docs) — `api.open-meteo.com`
 - **Archive:** [Historical API](https://open-meteo.com/en/docs/historical-weather-api) — `archive-api.open-meteo.com`
 - **Air quality:** [Air Quality API](https://open-meteo.com/en/docs/air-quality-api) — `air-quality-api.open-meteo.com`
+- **Seasonal:** [Seasonal Forecast API](https://open-meteo.com/en/docs/seasonal-forecast-api) — `seasonal-api.open-meteo.com`. Sem rota própria: `getSeasonal(params)` é usado pelo módulo ENSO na sincronização diária.
 - **Autenticação:** tier gratuito **sem chave**; respeitar termos e uso justo do fornecedor.
 
 ## Rotas (`/api/meteo`)

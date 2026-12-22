@@ -6,7 +6,8 @@
 export const API_CONFIG = {
   FORECAST: 'https://api.open-meteo.com/v1/forecast',
   ARCHIVE: 'https://archive-api.open-meteo.com/v1/archive',
-  AIR_QUALITY: 'https://air-quality-api.open-meteo.com/v1/air-quality'
+  AIR_QUALITY: 'https://air-quality-api.open-meteo.com/v1/air-quality',
+  SEASONAL: 'https://seasonal-api.open-meteo.com/v1/seasonal'
 } as const;
 
 /** Valores por omissão úteis para contexto no globo (sobrescrevíveis via query). */

@@ -7,12 +7,16 @@ const { ElNinoService } = require('../../infrastructure/apis/ELNINO/ElNinoServic
 const { createElNinoRoutes } = require('../../infrastructure/apis/ELNINO/ElNinoRoutes');
 const {
   ATMOSPHERIC_FILES,
+  ApiProvider,
+  BrazilRegion,
   EnsoAlertStatus,
   EnsoIndex,
-  EnsoPhase
+  EnsoPhase,
+  ForecastAgreement,
+  REGIONAL_CONFIG
 } = require('../../infrastructure/apis/ELNINO/ElNinoTypes');
 
-describe('ElNino Module - Integration Tests (Real NOAA CPC / PSL)', () => {
+describe('ElNino Module - Integration Tests (Real NOAA CPC / PSL / Open-Meteo / INMET)', () => {
   let service;
   let app;
 
@@ -114,20 +118,77 @@ describe('ElNino Module - Integration Tests (Real NOAA CPC / PSL)', () => {
     response.body.series.forEach((series) => expect(series.count).toBe(12));
   });
 
-  test('GET /api/enso/sync-status reports each task', async () => {
+  test('syncs the regional outlook once per day without spending quota again', async () => {
+    const first = await service.syncRegional(false);
+    const second = await service.syncRegional(false);
+
+    expect(first.runDate).toBeInstanceOf(Date);
+    expect(second).toMatchObject({ skipped: true, apiCalls: 0 });
+  }, 60000);
+
+  test('syncs INMET alerts with retry', async () => {
+    const result = await service.syncAlerts();
+
+    expect(result.alerts).toBeGreaterThanOrEqual(0);
+    expect(service.getSyncStatus().tasks.alerts.lastError ?? '').not.toMatch(/INMET/);
+  }, 60000);
+
+  test('GET /api/enso/brazil-outlook returns the five regions with pattern, forecast and alerts', async () => {
+    const response = await request(app).get('/api/enso/brazil-outlook');
+
+    expect(response.status).toBe(200);
+    expect(response.body.regions.map((region) => region.region)).toEqual(Object.values(BrazilRegion));
+    expect(response.body.attribution.license).toBe(REGIONAL_CONFIG.LICENSE);
+    response.body.regions.forEach((region) => {
+      expect(region.bbox).toHaveLength(4);
+      expect(Object.values(ForecastAgreement)).toContain(region.agreement);
+      expect(region.forecast.months.length).toBeLessThanOrEqual(REGIONAL_CONFIG.OUTLOOK_MONTHS);
+      expect(region.alerts.active).toBeGreaterThanOrEqual(0);
+    });
+  });
+
+  test('GET /api/enso/alerts lists alerts without geometry and filters by region', async () => {
+    const response = await request(app).get('/api/enso/alerts?region=south');
+
+    expect(response.status).toBe(200);
+    expect(response.body.stale).toBe(false);
+    expect(response.body.cemadenUrl).toMatch(/cemaden/);
+    response.body.alerts.forEach((alert) => {
+      expect(alert.regions).toContain(BrazilRegion.SOUTH);
+      expect(alert).not.toHaveProperty('geometry');
+    });
+  });
+
+  test('GET /api/enso/signals returns fires, events and alerts by region', async () => {
+    const response = await request(app).get('/api/enso/signals?days=7');
+
+    expect(response.status).toBe(200);
+    expect(response.body.days).toBe(7);
+    [response.body.fires, response.body.events, response.body.alerts].forEach((signal) => {
+      expect(signal.byRegion.map((item) => item.region)).toEqual(Object.values(BrazilRegion));
+    });
+  });
+
+  test('GET /api/enso/sync-status reports each task and the quota usage', async () => {
     const response = await request(app).get('/api/enso/sync-status');
 
     expect(response.status).toBe(200);
-    expect(Object.keys(response.body.tasks)).toEqual(['indices', 'outlook']);
+    expect(Object.keys(response.body.tasks)).toEqual(['indices', 'outlook', 'regional', 'alerts']);
     expect(response.body.tasks.outlook.lastError).toBeNull();
+    expect(response.body.budgets[ApiProvider.OPEN_METEO].usedToday)
+      .toBeLessThanOrEqual(response.body.budgets[ApiProvider.OPEN_METEO].dailyBudget);
   });
 
-  test('rejects invalid index names, dates, limits and tasks', async () => {
+  test('rejects invalid index names, dates, limits, tasks and Brazil filters', async () => {
     expect((await request(app).get('/api/enso/indices/unknown')).status).toBe(404);
     expect((await request(app).get('/api/enso/indices?names=roni,unknown')).status).toBe(400);
     expect((await request(app).get('/api/enso/indices?from=2020-13-01')).status).toBe(400);
     expect((await request(app).get('/api/enso/indices?from=2021-01-01&to=2020-01-01')).status).toBe(400);
     expect((await request(app).get('/api/enso/episodes?limit=0')).status).toBe(400);
     expect((await request(app).post('/api/enso/sync?task=unknown')).status).toBe(400);
+    expect((await request(app).get('/api/enso/brazil-outlook?region=unknown')).status).toBe(400);
+    expect((await request(app).get('/api/enso/alerts?uf=sp')).status).toBe(400);
+    expect((await request(app).get('/api/enso/alerts?severity=unknown')).status).toBe(400);
+    expect((await request(app).get('/api/enso/signals?days=11')).status).toBe(400);
   });
 });
