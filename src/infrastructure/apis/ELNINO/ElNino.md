@@ -15,12 +15,13 @@ Objetivo: **ingerir os índices oficiais do ENSO**, **classificar a fase atual**
 |------|---------|
 | Onde fica a tela | Novo **domínio na TopBar** (`activeDomain: 'enso'`), ao lado de Fogo / Oceano / Clima / Florestas. Sem router novo. |
 | Persistência | **MongoDB + sincronização por cron** (`node-cron`), no mesmo padrão de `NasaGistemp` / `NasaSeaLevel`. |
+| Chamadas externas | **Só o backend chama as APIs externas, por agendamento.** As rotas `/api/enso/*` leem apenas do MongoDB; o acesso de um usuário nunca dispara requisição a uma fonte externa. APIs com cota diária têm orçamento abaixo do limite (seção 4.12). |
 | Índice principal | **RONI** (Relative ONI) — monitor oficial atual do CPC/NOAA. ONI clássico fica como série complementar e histórica. |
 | Previsão | **Tabela oficial de probabilidades do CPC** (verificada com RONI). IRI fica apenas como link/texto (não tem dado estruturado). |
 | Alertas Brasil | **INMET** (`apiprevmet3`), JSON público. CEMADEN apenas como link (sem API pública). |
 | Previsão regional Brasil | **Open-Meteo Seasonal** (`monthly=precipitation_anomaly,temperature_2m_anomaly`) — anomalia mensal pronta, até 6 meses. |
 | Visual oceânico | **NASA GIBS** — tiles de anomalia de SST (GHRSST MUR) via `UrlTemplateImageryProvider`, já usado no globo. |
-| Uso | **Comercial desde o início.** Só entram fontes cujos termos permitem uso comercial (ver seção 0.2). |
+| Uso | **Não comercial**: sem anúncios e sem assinatura. Fontes usadas nos planos gratuitos, dentro dos limites e com atribuição (ver seção 0.2). |
 | Escopo | Implementação **completa** em fases (seção 11); este documento cobre todas as fases, não só a primeira. |
 | Branches | Uma branch por fase, a partir de `main`, com o mesmo nome no backend e no frontend: `ElNino-01`, `ElNino-02`, ... |
 
@@ -33,22 +34,24 @@ Objetivo: **ingerir os índices oficiais do ENSO**, **classificar a fase atual**
 | SOI, ventos alísios, radiação de onda longa (OLR), MEI | CPC e PSL/NOAA | Não | Mensal |
 | Texto oficial e status de alerta | Discussão mensal do CPC (página HTML) | Não | 2ª quinta do mês; próxima em 14/01/2027 |
 | Probabilidades oficiais para 9 trimestres | Tabela HTML do CPC | Não | Mensal |
-| Previsão de chuva e temperatura por região do Brasil | Open-Meteo, previsão sazonal | Sim, plano comercial (`OPEN_METEO_API_KEY`) | Diária |
+| Previsão de chuva e temperatura por região do Brasil | Open-Meteo, previsão sazonal | Não (API gratuita, uso não comercial) | Diária |
 | Avisos meteorológicos | INMET, JSON público | Não | Contínua, com falhas intermitentes |
 | Anomalia da temperatura do mar no globo | Tiles do NASA GIBS, direto no navegador | Não | Diária |
 | Focos de calor, eventos naturais, temperatura global | Módulos do BioScan que já existem | Só `MAP_KEY`, que já existe | — |
-| Notícias | GNews (plano pago) ou RSS de órgãos oficiais | `GNEWS_API_KEY` para o GNews | A cada 6 h |
+| Notícias | GNews (plano gratuito) ou RSS de órgãos oficiais | `GNEWS_API_KEY` (conta gratuita) para o GNews | A cada 6 h |
 
-### 0.2 Uso comercial — impacto nas fontes
+### 0.2 Uso não comercial — impacto nas fontes
 
-| Fonte | Uso comercial | O que muda |
-|-------|---------------|------------|
+O BioScan não tem anúncios nem assinatura, o que se enquadra como uso não comercial nos termos do Open-Meteo e do GNews. Se isso mudar, o Open-Meteo e o GNews passam a exigir plano pago.
+
+| Fonte | Uso não comercial | O que muda |
+|-------|-------------------|------------|
 | NOAA CPC / PSL | Permitido (dado público do governo dos EUA) | Nada; citar a fonte |
 | NASA GIBS / FIRMS / EONET | Permitido (dados abertos da NASA) | Nada; citar a fonte |
 | INMET | Permitido (dado público brasileiro) | Nada; citar a fonte |
-| Open-Meteo | **API gratuita é só não comercial** | Plano pago: host `customer-seasonal-api.open-meteo.com` + parâmetro `apikey` (fase 3). O módulo `OpenMeteo` atual usa a API gratuita e precisa da mesma revisão |
-| Google News RSS | **Não permitido** (uso pessoal) | Removido do plano |
-| GNews / NewsAPI | Só nos planos pagos | `GNEWS_API_KEY` de plano pago, ou RSS oficiais com licença aberta (fase 4) |
+| Open-Meteo | Permitido na API gratuita: até 10 mil chamadas/dia, 5 mil/hora e 600/minuto | Host `seasonal-api.open-meteo.com`, sem chave. Atribuição obrigatória (CC BY 4.0): "Dados: Open-Meteo". Uso comercial exigiria o plano Professional (a previsão sazonal não está no Standard) |
+| Google News RSS | **Não permitido** (termos de uso pessoal) | Fora do plano |
+| GNews | Permitido no plano gratuito: 100 requisições/dia, até 10 artigos por requisição, atraso de 12 h | `GNEWS_API_KEY` de conta gratuita (fase 4). Uso comercial exigiria o plano Essential |
 
 ---
 
@@ -142,10 +145,10 @@ Resumo:
 | 4.6 | CPC — ENSO Diagnostic Discussion | HTML | Nenhuma | Mensal (2ª quinta-feira) | 2 |
 | 4.7 | CPC — probabilidades oficiais | HTML (tabela) | Nenhuma | Mensal (junto da discussion) | 2 |
 | 4.8 | IRI — plume de modelos | HTML/imagem | — | Mensal | Link apenas |
-| 4.9 | Open-Meteo Seasonal | JSON | `OPEN_METEO_API_KEY` (plano comercial) | Diária | 3 |
+| 4.9 | Open-Meteo Seasonal | JSON | Nenhuma (API gratuita, uso não comercial) | Diária | 3 |
 | 4.10 | INMET — avisos ativos | JSON | Nenhuma | Contínua | 3 |
 | 4.11 | CEMADEN | HTML | — | — | Link apenas |
-| 4.12 | Notícias | JSON (GNews) ou XML (RSS oficial) | `GNEWS_API_KEY` (plano pago) | Contínua | 4 |
+| 4.12 | Notícias | JSON (GNews) ou XML (RSS oficial) | `GNEWS_API_KEY` (plano gratuito) | Contínua | 4 |
 | 4.13 | NASA GIBS — anomalia de SST | Tiles PNG (WMTS) | Nenhuma | Diária | 5 |
 | 4.14 | Módulos BioScan existentes | JSON interno | `MAP_KEY` / `OPENAQ_API_KEY` já existentes | — | 3 |
 
@@ -273,7 +276,8 @@ Se o parse falhar (mudança de layout), **manter o último snapshot válido** e 
 | URL | `https://seasonal-api.open-meteo.com/v1/seasonal` |
 | Parâmetros | `latitude=<lista>&longitude=<lista>&monthly=precipitation_anomaly,temperature_2m_anomaly` |
 | Formato | JSON; com vários pontos retorna **array** (um objeto por ponto) com `monthly.time` (6 meses) e as anomalias (`mm` e `K`) |
-| Autenticação | Uso comercial exige plano pago: host `https://customer-seasonal-api.open-meteo.com/v1/seasonal` + `&apikey=<OPEN_METEO_API_KEY>`. O teste abaixo usou a API gratuita (mesmo formato de resposta). |
+| Autenticação | Nenhuma (API gratuita, uso não comercial). Cada ponto conta como uma chamada: 14 pontos por dia ficam muito abaixo do limite de 10 mil. |
+| Atribuição | Obrigatória (CC BY 4.0): exibir "Dados: Open-Meteo" com link no card regional |
 | Atualização | Diária (modelo sazonal ECMWF SEAS5) |
 
 **Validado (20/12/2026)**, uma única requisição com 5 capitais — dezembro / janeiro / fevereiro:
@@ -310,6 +314,7 @@ Anomalia da região = **média dos pontos** por mês. Guardar também o valor po
 | Formato | JSON `{ hoje: Aviso[], futuro: Aviso[] }` |
 | Autenticação | Nenhuma |
 | Confiabilidade | **Intermitente**: a primeira tentativa travou no TLS (timeout); a segunda respondeu em 0,9 s |
+| Bloqueio | O firewall derruba a conexão (`ECONNRESET`) quando o `User-Agent` é customizado (ex.: `BioScan/1.0`); usar o padrão do axios. Via `curl`, só responde com `--http1.1` |
 
 Campos relevantes de cada aviso: `id`, `id_aviso`, `codigo` (URN CAP), `data_inicio`, `hora_inicio`, `data_fim`, `hora_fim`, `descricao` (ex.: `Chuvas Intensas`, `Tempestade`, `Baixa Umidade`, `Acumulado de Chuva`), `severidade` (`Perigo Potencial`, `Perigo`, `Grande Perigo`), `id_severidade`, `aviso_cor` (hex), `riscos[]`, `instrucoes[]`, `estados`, `regioes`, `municipios` (com código IBGE), `geocodes`, `poligono` (**GeoJSON em string** — fazer `JSON.parse`), `alterado`, `encerrado`.
 
@@ -327,14 +332,28 @@ Campos relevantes de cada aviso: `id`, `id_aviso`, `codigo` (URN CAP), `data_ini
 
 ### 4.12 Notícias
 
-Como o uso é **comercial**, o Google News RSS (termos de uso pessoal) e os planos gratuitos de GNews/NewsAPI ficam fora.
+O uso é **não comercial**, então o plano gratuito do GNews atende. O Google News RSS continua fora (termos de uso pessoal).
 
 | Opção | Origem | Chave | Observação |
 |-------|--------|-------|------------|
-| **A (recomendada)** | GNews, plano pago: `https://gnews.io/api/v4/search?q="El Niño"&lang=pt&country=br&apikey=...` | `GNEWS_API_KEY` | Termos comerciais claros; JSON com título, fonte, data e link |
+| **A (recomendada)** | GNews, plano gratuito: `https://gnews.io/api/v4/search?q="El Niño" OR "La Niña"&lang=pt&country=br&max=10&apikey=...` | `GNEWS_API_KEY` | 100 requisições/dia, até 10 artigos por requisição, atraso de 12 h; JSON com título, fonte, data e link |
 | B | RSS de órgãos oficiais e agências com licença aberta (gov.br, Defesa Civil, agências públicas) | Nenhuma | Validar licença e URL de cada feed na fase 4; menos volume |
 
 Em qualquer opção: exibir só título, veículo, data e link (sem copiar o conteúdo). RSS extraído por regex sobre `<item>` (`<title>`, `<link>`, `<pubDate>`), sem dependência nova. Deduplicar por `link`; limitar aos 30 itens mais recentes.
+
+**Orçamento de requisições do GNews** (limite do plano: 100 por dia, reiniciado às 00:00 UTC):
+
+| Regra | Valor |
+|-------|-------|
+| Quem chama o GNews | Só a tarefa `NEWS` do backend. `GET /api/enso/news` lê apenas a `enso_news_cache`, então o número de visitantes não consome cota |
+| Requisições por execução | 1 (uma busca com `"El Niño" OR "La Niña"`) |
+| Agendamento | `*/30 * * * *` → **48 requisições/dia**, distribuídas nas 24 h |
+| Teto diário | **80** requisições/dia (margem de 20 sobre o limite) |
+| Contador | Persistido no MongoDB (`enso_api_usage`), incrementado **antes** de cada chamada, inclusive na carga inicial e no `POST /sync?task=news`. Sobrevive a reinícios do servidor |
+| Teto atingido ou HTTP 403 (cota) | A tarefa não chama o GNews até 00:00 UTC; a rota continua servindo o cache e o status da tarefa mostra `budgetExhausted: true` |
+| Carga inicial | No start, só busca se a última coleta tiver mais de 30 min (reinícios não gastam cota) |
+
+Com o atraso de 12 h do plano gratuito, coletar a cada 30 min não traz notícias "mais novas", mas mantém a lista atualizada continuamente dentro do orçamento.
 
 ### 4.13 NASA GIBS — anomalia de temperatura do mar (camada no globo)
 
@@ -358,11 +377,11 @@ https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GHRSST_L4_MUR_Sea_Surface_Tem
 
 ### 4.14 Módulos BioScan existentes (sinais "agora")
 
-Nada novo para configurar: reaproveitar serviços já registrados em `app.locals`.
+Nada novo para configurar: reaproveitar serviços já registrados em `app.locals`. Os sinais são calculados pela tarefa agendada `ALERTS` e guardados no serviço; `GET /api/enso/signals` não chama FIRMS nem EONET a cada acesso. Os focos de calor saem do `NasaFireModel` (MongoDB), que o cron do `NasaFire` já mantém.
 
 | Sinal | Serviço / rota existente | Uso no ENSO | Dependência |
 |-------|--------------------------|-------------|-------------|
-| Focos de calor | `nasaFireService.getActiveFiresByCountry` (`/api/fires`) | Focos 7 dias no Brasil, por região | `MAP_KEY` (já existente; sem ela o sinal fica `unavailable`) |
+| Focos de calor | `NasaFireModel` (coleção alimentada pelo sync do `NasaFire`) | Focos 7 dias no Brasil, por região | `MAP_KEY` (já existente; sem ela o sinal fica `unavailable`) |
 | Eventos naturais | `nasaEonetService.getEvents` (`/api/events`) | Eventos abertos no bbox do Brasil (`wildfires`, `floods`, `severeStorms`, `drought`) | Nenhuma |
 | Qualidade do ar | `openAqService` (`/api/openaq`) | Opcional (fase 4); poucas estações no Norte | `OPENAQ_API_KEY` (já existente) |
 | Temperatura global | `nasaGistempService` (`/api/global-temperature`) | Contexto "anos de El Niño batem recorde" | Mongo (já existente) |
@@ -386,19 +405,18 @@ Os textos da UI saem do i18n do frontend; o backend devolve apenas **chaves e n�
 | `MONGODB_URI` | **Já existe** | O módulo só sobe dentro do `mongoose.connect(...).then(...)`. |
 | `MAP_KEY` | **Já existe** | Necessária só para o sinal de focos de calor. |
 | `OPENAQ_API_KEY` | **Já existe** | Opcional (sinal de qualidade do ar). |
-| `OPEN_METEO_API_KEY` | **Nova (fase 3)** | Plano comercial do Open-Meteo. Sem ela, a previsão regional fica `unavailable`. |
-| `GNEWS_API_KEY` | **Nova (fase 4)** | Plano pago do GNews. Sem ela, só os RSS oficiais. |
+| `GNEWS_API_KEY` | **Nova (fase 4)** | Conta gratuita do GNews. Sem ela, só os RSS oficiais. |
 
 As variáveis novas são adicionadas pelo responsável do ambiente; os PRs **não alteram** `.env` / `.env.example`. A fase 1 **não precisa de nenhuma variável nova**.
 
-NOAA, PSL, INMET e GIBS **não exigem chave**. URLs ficam como constantes em `ElNinoTypes.ts` (padrão do `NasaGistemp`), sem variável de ambiente.
+NOAA, PSL, INMET, Open-Meteo e GIBS **não exigem chave**. URLs ficam como constantes em `ElNinoTypes.ts` (padrão do `NasaGistemp`), sem variável de ambiente.
 
 ### 5.2 Infraestrutura e dependências
 
 - **Sem novas dependências npm**: `axios` (HTTP), `node-cron` (agendamento) e `mongoose` já estão no `package.json`. Parsing de TXT, HTML e RSS por regex.
 - **Sem alteração** em `Dockerfile`, `docker-compose.yml` ou `Makefile`.
-- **Rede de saída (HTTPS)** do servidor precisa alcançar: `www.cpc.ncep.noaa.gov`, `ftp.cpc.ncep.noaa.gov`, `psl.noaa.gov`, `apiprevmet3.inmet.gov.br`, `customer-seasonal-api.open-meteo.com`, `gnews.io`. O navegador do usuário acessa `gibs.earthdata.nasa.gov` diretamente.
-- Enviar `User-Agent: BioScan/1.0 (+contato)` nas requisições à NOAA e ao INMET.
+- **Rede de saída (HTTPS)** do servidor precisa alcançar: `www.cpc.ncep.noaa.gov`, `ftp.cpc.ncep.noaa.gov`, `psl.noaa.gov`, `apiprevmet3.inmet.gov.br`, `seasonal-api.open-meteo.com`, `gnews.io`. O navegador do usuário acessa `gibs.earthdata.nasa.gov` diretamente.
+- Enviar `User-Agent: BioScan/1.0 (+contato)` nas requisições à NOAA. No INMET, **não** enviar `User-Agent` customizado (a conexão é recusada; ver 4.10).
 
 ### 5.3 MongoDB — coleções, esquemas e índices
 
@@ -458,6 +476,10 @@ Mantém histórico (1 documento por mês) para mostrar a evolução da previsão
 
 Campos `{ link (único), title, sourceName, publishedAt, fetchedAt }`; TTL de **30 dias** em `publishedAt`.
 
+**`enso_api_usage`** — contador de cota das APIs limitadas
+
+Campos `{ provider, day (YYYY-MM-DD em UTC), count, lastCallAt }`; índice único `{ provider: 1, day: 1 }`; TTL de **7 dias** em `lastCallAt`. Incremento atômico com `findOneAndUpdate` + `$inc` antes de cada chamada.
+
 > Episódios históricos (início, fim, pico, intensidade) **não ganham coleção**: são calculados em memória a partir do `roni` (~900 pontos) no fim de cada sync e guardados no serviço.
 
 ### 5.4 Agendamento (cron, UTC)
@@ -469,11 +491,11 @@ Constante `SYNC_CONFIG` em `ElNinoTypes.ts`, mesmo formato do `NasaGistemp` (`{ 
 | `INDICES` | 4.1–4.5 (todos os TXT) | `30 15 * * *` (diário) | Arquivos pequenos (~100 KB no total); o CPC não publica em dia fixo; upsert idempotente. Pular o parse se o hash do arquivo não mudou. |
 | `OUTLOOK` | 4.6 + 4.7 | `0 16 * * 4` (quinta-feira) + execução no start | A discussion sai na 2ª quinta-feira do mês; checar toda quinta cobre atrasos. Grava só se `issuedAt` mudou. |
 | `REGIONAL` | 4.9 | `0 7 * * *` (diário) | O modelo sazonal atualiza diariamente; 1 requisição. |
-| `ALERTS` | 4.10 | `*/30 * * * *` | Avisos mudam ao longo do dia; com retry e fallback. |
-| `NEWS` | 4.12 | `0 */6 * * *` | Volume baixo; evita excesso de requisições ao provedor. |
+| `ALERTS` | 4.10 + sinais (4.14) | `*/30 * * * *` | Avisos mudam ao longo do dia; com retry e fallback. Recalcula os sinais na mesma execução. |
+| `NEWS` | 4.12 | `*/30 * * * *` | 48 requisições/dia, teto de 80 (orçamento da seção 4.12). |
 
-Comportamento no start: cada tarefa roda uma vez imediatamente (carga inicial), como o `NasaSeaLevel`; a gravação é idempotente. Cada tarefa tem trava (`isSyncing`) para não sobrepor execuções.
-`getSyncStatus()` devolve, por tarefa: `lastRun`, `lastSuccess`, `lastError`, `recordsUpserted`, `stale`.
+Comportamento no start: cada tarefa roda uma vez imediatamente (carga inicial), como o `NasaSeaLevel`; a gravação é idempotente. Exceção: `NEWS` só roda no start se a última coleta tiver mais de 30 min. Cada tarefa tem trava (`isSyncing`) para não sobrepor execuções.
+`getSyncStatus()` devolve, por tarefa: `lastRun`, `lastSuccess`, `lastError`, `recordsUpserted`, `stale`; na tarefa `NEWS`, também `usedToday`, `dailyBudget` e `budgetExhausted`.
 
 ### 5.5 Ligação no `src/index.js`
 
@@ -592,7 +614,7 @@ Todas as respostas incluem `source`, `sourceUrl` e `updatedAt` / `fetchedAt`. Va
 | 8 | **Notícias** | Título, veículo, data, link externo | `/api/enso/news` |
 | 9 | **Explicador** | Narrativa curta (colapsável) do que é o ENSO | i18n |
 
-**No globo:** ao ativar o domínio, ligar a camada de anomalia de SST (GIBS) e enquadrar o Pacífico equatorial + América do Sul. "Ver no globo" em uma região ativa as camadas sugeridas (`incendio-nasa`, eventos, alertas) e voa para o bbox da região.
+**No globo:** ao ativar o domínio, ligar a camada de anomalia de SST (GIBS) e enquadrar o Pacífico equatorial + América do Sul. "Ver no globo" em uma região ativa as camadas sugeridas (`incendio-nasa`, `eventos-naturais`) e voa para o bbox da região. A camada com os polígonos dos avisos do INMET (o `geometry` já fica gravado em `enso_alert_cache`) entra na fase 5, junto com a camada de SST.
 
 **Tom do texto:** sem alarmismo; sempre citar fonte e data; separar visualmente **medido**, **previsto oficialmente** e **padrão histórico**.
 
@@ -606,7 +628,7 @@ Todas as respostas incluem `source`, `sourceUrl` e `updatedAt` / `fetchedAt`. Va
 ELNINO/
 ├── ElNino.md               especificação (este arquivo)
 ├── ElNinoTypes.ts          enums, URLs, SYNC_CONFIG, COLLECTION, limiares, BRAZIL_REGION_POINTS/BBOXES, BRAZIL_IMPACT_RULES
-├── ElNinoModels.ts         EnsoIndexSeries, EnsoOutlook, EnsoRegionalOutlook, EnsoAlert, EnsoNews
+├── ElNinoModels.ts         EnsoIndexSeries, EnsoOutlook, EnsoRegionalOutlook, EnsoAlert, EnsoNews, EnsoApiUsage
 ├── ElNinoService.ts        fetch + parsing (TXT, HTML, RSS) + sync + classificação + agregação de sinais
 ├── ElNinoController.ts
 ├── ElNinoRoutes.ts
@@ -665,12 +687,13 @@ Cada fase tem a sua branch (backend e frontend com o mesmo nome), criada a parti
 - **Pronto quando:** os 5 cards regionais mostram padrão + anomalia prevista + alertas ativos, e a queda do INMET não quebra a tela.
 
 ### Fase 4 — Notícias e explicador (`ElNino-04`)
-- GNews (plano pago) e/ou RSS oficiais (seção 4.12); `enso_news_cache`, sync `NEWS`, `/news`.
+- GNews (plano gratuito) e/ou RSS oficiais (seção 4.12); `enso_news_cache`, sync `NEWS`, `/news`.
 - Frontend: `EnsoNewsList`, `EnsoExplainer`; sinal opcional de qualidade do ar.
 - **Pronto quando:** as notícias aparecem com fonte e data, sem conteúdo copiado.
 
 ### Fase 5 — Visual oceânico (`ElNino-05`)
 - Camada `anomalia-sst-gibs` no `registry`, ligada ao `TimeSlider`; enquadramento automático do Pacífico ao entrar no domínio.
+- Camada com os polígonos dos avisos do INMET (rota de geometria a partir de `enso_alert_cache`), sugerida pelo "ver no globo" das regiões.
 - **Pronto quando:** a "língua" de água quente do Pacífico equatorial aparece no globo para a data selecionada.
 
 ### Fase 6 — Documentação e fechamento (`ElNino-06`)
@@ -698,7 +721,7 @@ Cada fase tem a sua branch (backend e frontend com o mesmo nome), criada a parti
 | Mudança de padrão do CPC (ONI → RONI já aconteceu) | Índice principal configurável no Types; `index` devolvido na resposta |
 | Layout do HTML do CPC muda | Parsing isolado em métodos privados do `ElNinoService`; mantém o último snapshot; `parseError` no `/health` |
 | INMET intermitente | Retry com backoff + cache Mongo + `stale` |
-| Uso comercial | Só fontes com termos comerciais; Open-Meteo e GNews em plano pago; sem chave, o bloco fica `unavailable` em vez de usar a API gratuita |
+| Uso não comercial | Sem anúncios nem assinatura; Open-Meteo e GNews nos planos gratuitos, dentro dos limites e com atribuição. Se surgir anúncio ou assinatura, migrar para Open-Meteo Professional e GNews Essential |
 | ENSO não determina o tempo local | Copy com "tendência", sempre com fonte |
 | Alertas oficiais confundidos com alertas do BioScan | Sempre "Fonte: INMET" + link oficial |
 | Divisão por região aproximada (bbox) | Avisar na UI; evolução para malha IBGE |

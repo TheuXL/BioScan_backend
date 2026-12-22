@@ -1,5 +1,22 @@
 import mongoose, { Schema, Model, Document } from 'mongoose';
-import { COLLECTION, EnsoFrequency, EnsoIndex, EnsoProbability, EnsoSourceLink } from './ElNinoTypes';
+import {
+  AlertGroup,
+  AlertSeverity,
+  API_USAGE_RETENTION_DAYS,
+  ApiProvider,
+  BrazilRegion,
+  COLLECTION,
+  EnsoAlert,
+  EnsoFrequency,
+  EnsoIndex,
+  EnsoProbability,
+  EnsoSourceLink,
+  REGIONAL_CONFIG,
+  RegionalMonth,
+  RegionalPointForecast
+} from './ElNinoTypes';
+
+const SECONDS_PER_DAY = 86400;
 
 export interface IEnsoIndexSeries extends Document {
   index: EnsoIndex;
@@ -131,4 +148,201 @@ export const EnsoOutlookModel: Model<IEnsoOutlook> = mongoose.model<IEnsoOutlook
   'EnsoOutlook',
   ensoOutlookSchema,
   COLLECTION.OUTLOOK
+);
+
+export interface IEnsoRegionalOutlook extends Document {
+  region: BrazilRegion;
+  runDate: Date;
+  months: RegionalMonth[];
+  points: RegionalPointForecast[];
+  source: string;
+  sourceUrl: string;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+const regionalMonthSchema = new Schema<RegionalMonth>({
+  month: { type: Date, required: true },
+  precipitationAnomaly: { type: Number, default: null },
+  temperatureAnomaly: { type: Number, default: null }
+}, { _id: false });
+
+const regionalPointSchema = new Schema<RegionalPointForecast>({
+  name: { type: String, required: true },
+  lat: { type: Number, required: true },
+  lon: { type: Number, required: true },
+  months: { type: [regionalMonthSchema], required: true }
+}, { _id: false });
+
+const ensoRegionalOutlookSchema = new Schema<IEnsoRegionalOutlook>({
+  region: {
+    type: String,
+    required: true,
+    enum: Object.values(BrazilRegion)
+  },
+  runDate: {
+    type: Date,
+    required: true
+  },
+  months: {
+    type: [regionalMonthSchema],
+    required: true
+  },
+  points: {
+    type: [regionalPointSchema],
+    required: true
+  },
+  source: {
+    type: String,
+    required: true
+  },
+  sourceUrl: {
+    type: String,
+    required: true
+  }
+}, {
+  timestamps: true,
+  collection: COLLECTION.REGIONAL_OUTLOOK
+});
+
+ensoRegionalOutlookSchema.index({ region: 1, runDate: 1 }, { unique: true });
+ensoRegionalOutlookSchema.index(
+  { runDate: 1 },
+  { expireAfterSeconds: REGIONAL_CONFIG.RETENTION_DAYS * SECONDS_PER_DAY }
+);
+
+export const EnsoRegionalOutlookModel: Model<IEnsoRegionalOutlook> = mongoose.model<IEnsoRegionalOutlook>(
+  'EnsoRegionalOutlook',
+  ensoRegionalOutlookSchema,
+  COLLECTION.REGIONAL_OUTLOOK
+);
+
+export interface IEnsoAlert extends Document, EnsoAlert {
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+const ensoAlertSchema = new Schema<IEnsoAlert>({
+  alertId: {
+    type: Number,
+    required: true,
+    unique: true
+  },
+  event: {
+    type: String,
+    required: true
+  },
+  group: {
+    type: String,
+    required: true,
+    enum: Object.values(AlertGroup)
+  },
+  severity: {
+    type: String,
+    required: true,
+    enum: Object.values(AlertSeverity)
+  },
+  severityLevel: {
+    type: Number,
+    required: true
+  },
+  color: {
+    type: String,
+    required: true
+  },
+  start: {
+    type: Date,
+    required: true
+  },
+  end: {
+    type: Date,
+    required: true
+  },
+  states: {
+    type: [String],
+    required: true
+  },
+  regions: {
+    type: [String],
+    enum: Object.values(BrazilRegion),
+    required: true
+  },
+  risks: {
+    type: [String],
+    required: true
+  },
+  instructions: {
+    type: [String],
+    required: true
+  },
+  geometry: {
+    type: Schema.Types.Mixed,
+    default: null
+  },
+  source: {
+    type: String,
+    required: true
+  },
+  fetchedAt: {
+    type: Date,
+    required: true
+  },
+  expiresAt: {
+    type: Date,
+    required: true
+  }
+}, {
+  timestamps: true,
+  collection: COLLECTION.ALERTS
+});
+
+ensoAlertSchema.index({ regions: 1, severityLevel: -1 });
+ensoAlertSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+export const EnsoAlertModel: Model<IEnsoAlert> = mongoose.model<IEnsoAlert>(
+  'EnsoAlert',
+  ensoAlertSchema,
+  COLLECTION.ALERTS
+);
+
+export interface IEnsoApiUsage extends Document {
+  provider: ApiProvider;
+  day: string;
+  count: number;
+  lastCallAt: Date;
+}
+
+const ensoApiUsageSchema = new Schema<IEnsoApiUsage>({
+  provider: {
+    type: String,
+    required: true,
+    enum: Object.values(ApiProvider)
+  },
+  day: {
+    type: String,
+    required: true
+  },
+  count: {
+    type: Number,
+    required: true,
+    default: 0
+  },
+  lastCallAt: {
+    type: Date,
+    required: true
+  }
+}, {
+  collection: COLLECTION.API_USAGE
+});
+
+ensoApiUsageSchema.index({ provider: 1, day: 1 }, { unique: true });
+ensoApiUsageSchema.index(
+  { lastCallAt: 1 },
+  { expireAfterSeconds: API_USAGE_RETENTION_DAYS * SECONDS_PER_DAY }
+);
+
+export const EnsoApiUsageModel: Model<IEnsoApiUsage> = mongoose.model<IEnsoApiUsage>(
+  'EnsoApiUsage',
+  ensoApiUsageSchema,
+  COLLECTION.API_USAGE
 );

@@ -2,10 +2,13 @@ import { Router, Request, Response } from 'express';
 import { ElNinoService } from './ElNinoService';
 import { ElNinoController } from './ElNinoController';
 import {
+  validateAlertFilters,
   validateDateRange,
   validateEpisodesLimit,
   validateIndexName,
   validateIndexNames,
+  validateRegion,
+  validateSignalsDays,
   validateSyncTask
 } from './ElNinoMiddleware';
 
@@ -35,6 +38,24 @@ export function createElNinoRoutes(router: Router, service: ElNinoService): Rout
   );
 
   router.get('/forecast', (req: Request, res: Response) => controller.getForecast(req, res));
+
+  router.get(
+    '/brazil-outlook',
+    validateRegion,
+    (req: Request, res: Response) => controller.getBrazilOutlook(req, res)
+  );
+
+  router.get(
+    '/alerts',
+    validateAlertFilters,
+    (req: Request, res: Response) => controller.getAlerts(req, res)
+  );
+
+  router.get(
+    '/signals',
+    validateSignalsDays,
+    (req: Request, res: Response) => controller.getSignals(req, res)
+  );
 
   router.get('/sync-status', (req: Request, res: Response) => controller.getSyncStatus(req, res));
 

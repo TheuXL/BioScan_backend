@@ -1,8 +1,24 @@
 import { Request, Response, NextFunction } from 'express';
-import { EPISODES_LIMIT, EnsoIndex, EnsoSyncTask } from './ElNinoTypes';
+import {
+  AlertGroup,
+  AlertSeverity,
+  BrazilRegion,
+  EPISODES_LIMIT,
+  EnsoIndex,
+  EnsoSyncTask,
+  SIGNALS_DAYS,
+  VALID_UFS
+} from './ElNinoTypes';
 
 const VALID_INDICES = Object.values(EnsoIndex) as string[];
 const VALID_TASKS = Object.values(EnsoSyncTask) as string[];
+const VALID_REGIONS = Object.values(BrazilRegion) as string[];
+const ALERT_FILTERS: [string, string[]][] = [
+  ['region', VALID_REGIONS],
+  ['uf', VALID_UFS],
+  ['severity', Object.values(AlertSeverity)],
+  ['group', Object.values(AlertGroup)]
+];
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export function parseIndexNames(names: unknown): string[] {
@@ -90,6 +106,53 @@ export function validateSyncTask(req: Request, res: Response, next: NextFunction
   if (task !== undefined && !VALID_TASKS.includes(String(task))) {
     res.status(400).json({
       message: `Invalid task. Valid tasks: ${VALID_TASKS.join(', ')}`
+    });
+    return;
+  }
+
+  next();
+}
+
+function isInvalidOption(value: unknown, options: string[]): boolean {
+  return value !== undefined && !options.includes(String(value));
+}
+
+export function validateRegion(req: Request, res: Response, next: NextFunction): void {
+  if (isInvalidOption(req.query.region, VALID_REGIONS)) {
+    res.status(400).json({
+      message: `Invalid region. Valid regions: ${VALID_REGIONS.join(', ')}`
+    });
+    return;
+  }
+
+  next();
+}
+
+export function validateAlertFilters(req: Request, res: Response, next: NextFunction): void {
+  const invalid = ALERT_FILTERS.find(([name, options]) => isInvalidOption(req.query[name], options));
+
+  if (invalid) {
+    res.status(400).json({
+      message: `Invalid ${invalid[0]}. Valid values: ${invalid[1].join(', ')}`
+    });
+    return;
+  }
+
+  next();
+}
+
+export function validateSignalsDays(req: Request, res: Response, next: NextFunction): void {
+  const { days } = req.query;
+
+  if (days === undefined) {
+    next();
+    return;
+  }
+
+  const parsed = Number(days);
+  if (!Number.isInteger(parsed) || parsed < SIGNALS_DAYS.MIN || parsed > SIGNALS_DAYS.MAX) {
+    res.status(400).json({
+      message: `Invalid days. Use an integer between ${SIGNALS_DAYS.MIN} and ${SIGNALS_DAYS.MAX}.`
     });
     return;
   }

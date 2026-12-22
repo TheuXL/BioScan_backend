@@ -1,7 +1,16 @@
 import { Request, Response } from 'express';
 import { ElNinoService } from './ElNinoService';
 import { parseIndexNames } from './ElNinoMiddleware';
-import { DEFAULT_INDICES, EPISODES_LIMIT, EnsoIndex, EnsoSyncTask, GetSeriesOptions } from './ElNinoTypes';
+import {
+  AlertFilters,
+  BrazilRegion,
+  DEFAULT_INDICES,
+  EPISODES_LIMIT,
+  EnsoIndex,
+  EnsoSyncTask,
+  GetSeriesOptions,
+  SIGNALS_DAYS
+} from './ElNinoTypes';
 
 export class ElNinoController {
   constructor(private service: ElNinoService) {}
@@ -82,6 +91,46 @@ export class ElNinoController {
     }
   }
 
+  async getBrazilOutlook(req: Request, res: Response): Promise<void> {
+    try {
+      const region = req.query.region as BrazilRegion | undefined;
+      const outlook = await this.service.getBrazilOutlook(region);
+      if (!outlook) {
+        res.status(503).json({ message: 'ENSO data not synchronized yet.' });
+        return;
+      }
+      res.json(outlook);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('ElNino getBrazilOutlook:', message);
+      res.status(500).json({ message: 'Could not fetch ENSO Brazil outlook.', error: message });
+    }
+  }
+
+  async getAlerts(req: Request, res: Response): Promise<void> {
+    try {
+      const { region, uf, severity, group } = req.query;
+      const alerts = await this.service.getAlerts({ region, uf, severity, group } as AlertFilters);
+      res.json(alerts);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('ElNino getAlerts:', message);
+      res.status(500).json({ message: 'Could not fetch ENSO alerts.', error: message });
+    }
+  }
+
+  async getSignals(req: Request, res: Response): Promise<void> {
+    try {
+      const days = req.query.days === undefined ? SIGNALS_DAYS.DEFAULT : Number(req.query.days);
+      const signals = await this.service.getSignals(days);
+      res.json(signals);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('ElNino getSignals:', message);
+      res.status(500).json({ message: 'Could not fetch ENSO signals.', error: message });
+    }
+  }
+
   getSyncStatus(_req: Request, res: Response): void {
     res.json(this.service.getSyncStatus());
   }
@@ -95,7 +144,7 @@ export class ElNinoController {
     }
 
     try {
-      const result = await this.service.syncTask(task);
+      const result = await this.service.syncTask(task, { force: true });
       res.json({ message: `ENSO ${task} sync completed.`, task, ...result });
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
