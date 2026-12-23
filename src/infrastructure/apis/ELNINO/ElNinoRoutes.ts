@@ -3,6 +3,7 @@ import { ElNinoService } from './ElNinoService';
 import { ElNinoController } from './ElNinoController';
 import {
   validateAlertFilters,
+  validateBrazilMapQuery,
   validateDateRange,
   validateEpisodesLimit,
   validateIndexName,
@@ -39,6 +40,14 @@ export function createElNinoRoutes(router: Router, service: ElNinoService): Rout
   );
 
   router.get('/forecast', (req: Request, res: Response) => controller.getForecast(req, res));
+
+  router.get('/plume', (req: Request, res: Response) => controller.getPlume(req, res));
+
+  router.get(
+    '/brazil-maps',
+    validateBrazilMapQuery,
+    (req: Request, res: Response) => controller.getBrazilMaps(req, res)
+  );
 
   router.get(
     '/brazil-outlook',

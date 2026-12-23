@@ -39,6 +39,8 @@ Todos os arquivos são públicos (dado do governo dos EUA, uso comercial permiti
 | ENSO Diagnostic Discussion (status de alerta, synopsis, texto, próxima emissão) | `https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml` | Mensal (2ª quinta-feira) |
 | Probabilidades oficiais (9 trimestres) | `https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso/roni/probabilities/` | Mensal |
 | Plume de modelos do IRI | `https://iri.columbia.edu/our-expertise/climate/forecasts/enso/current/` | Apenas link |
+| Plume Niño 3.4 do NMME (anomalia de temperatura da superfície na caixa 5°N–5°S, 170°W–120°W) | `https://ftp.cpc.ncep.noaa.gov/NMME/realtime_anom/ENSMEAN/` | Mensal | Grades NetCDF clássicas da média de cada modelo e do conjunto NMME |
+| Mapas sazonais de anomalia de chuva e temperatura no Brasil | `https://sftp.cptec.inpe.br/clima/MultiModelo/binctl/` | Mensal | Grades GrADS do multimodelo CPTEC/INMET/FUNCEME; CC BY-ND 3.0 |
 
 ### Brasil
 
@@ -75,7 +77,7 @@ O GNews gratuito permite 100 requisições por dia; o módulo agenda 48 (a cada 
 ELNINO/
 ├── ElNino.md               # Especificação completa (todas as fases)
 ├── ElNinoTypes.ts          # Enums, URLs, limiares, regiões, regras de impacto, cota, SYNC_CONFIG, COLLECTION
-├── ElNinoModels.ts         # Modelos MongoDB enso_index_series, enso_outlook, enso_regional_outlook, enso_alert_cache, enso_news_cache e enso_api_usage
+├── ElNinoModels.ts         # Modelos MongoDB enso_index_series, enso_outlook, enso_regional_outlook, enso_alert_cache, enso_news_cache, enso_api_usage e enso_chart_cache
 ├── ElNinoService.ts        # Download, parsing, sincronização, classificação, episódios e leitura Brasil
 ├── ElNinoController.ts     # Controllers HTTP
 ├── ElNinoRoutes.ts         # Definição de rotas
@@ -380,27 +382,49 @@ Query `limit` (1–30, padrão 20). Lê só a `enso_news_cache`.
       "title": "Verão sob efeito do El Niño terá calor excessivo e chuvas extremas",
       "sourceName": "Agência Brasil",
       "publishedAt": "2026-12-21T11:02:00.000Z",
-      "link": "https://agenciabrasil.ebc.com.br/meio-ambiente/noticia/2026-12/verao-sob-o-efeito-do-el-nino-tera-calor-excessivo-e-chuvas-extremas"
+      "link": "https://agenciabrasil.ebc.com.br/meio-ambiente/noticia/2026-12/verao-sob-o-efeito-do-el-nino-tera-calor-excessivo-e-chuvas-extremas",
+      "description": "Os termômetros podem superar os 40 graus...",
+      "imageUrl": "https://imagens.ebc.com.br/exemplo.jpg"
     }
   ]
 }
 ```
 
-Não devolve o corpo da matéria. `stale` fica `true` quando a última coleta tem mais de 90 min.
+Devolve o trecho curto e a capa quando a fonte informa. Não devolve o corpo da matéria. `stale` fica `true` quando a última coleta tem mais de 90 min.
+
+### GET /api/enso/plume
+
+Plume mensal do Niño 3.4 a partir das grades NMME. `503` enquanto a primeira sincronização de gráficos não terminar.
+
+```json
+{
+  "issuedAt": "2026-12-08T00:00:00.000Z",
+  "source": { "name": "NOAA CPC NMME", "url": "https://www.cpc.ncep.noaa.gov/products/NMME/" },
+  "models": [
+    { "id": "NMME", "name": "NMME", "points": [{ "date": "2026-12-01T00:00:00.000Z", "value": 3.34 }] }
+  ],
+  "updatedAt": "2026-12-22T11:20:00.000Z"
+}
+```
+
+### GET /api/enso/brazil-maps
+
+Grade sazonal do CPTEC. Query `season` e `year` juntas (opcional) e `variable` = `precipitation` (padrão) | `temperature`. Sem estação, devolve a mais recente já iniciada. `values` segue a grade de sul para norte e de oeste para leste; `null` é ponto sem dado.
 
 ### GET /api/enso/sync-status
 
-`{ isRunning, tasks: { indices | outlook | regional | alerts | news: { isSyncing, lastSyncTime, lastError, interval } }, budgets: { open_meteo, gnews: { usedToday, dailyBudget, dailyLimit, budgetExhausted } } }`.
+`{ isRunning, tasks: { indices | outlook | regional | alerts | news | charts: { isSyncing, lastSyncTime, lastError, interval } }, budgets: { open_meteo, gnews: { usedToday, dailyBudget, dailyLimit, budgetExhausted } } }`.
 
 ### POST /api/enso/sync
 
-Executa uma tarefa sob demanda. Query `task` = `indices` (padrão) | `outlook` | `regional` | `alerts` | `news`.
+Executa uma tarefa sob demanda. Query `task` = `indices` (padrão) | `outlook` | `regional` | `alerts` | `news` | `charts`.
 
 - `indices`: `{ message, task, upserted, modified, sources: [{ file, state, records, error? }] }`, com `state` = `updated` | `unchanged` | `failed`.
 - `outlook`: `{ message, task, issuedAt, probabilities }`.
 - `regional`: `{ message, task, runDate, skipped, regions, points, apiCalls }`. A execução manual roda mesmo que já exista a do dia, mas também reserva cota e falha com `500` se o orçamento acabou.
 - `alerts`: `{ message, task, alerts, removed, events }`.
 - `news`: `{ message, task, skipped, upserted, sources }`. A execução manual ignora a janela de 30 min, mas ainda reserva a cota do GNews quando a chave existe.
+- `charts`: `{ message, task, skipped, plumeModels, maps }`. A execução automática é pulada se plume e mapas já foram gravados no dia.
 
 `400` para tarefa inválida; `409` se a mesma tarefa já estiver em andamento.
 
@@ -413,6 +437,7 @@ Executa uma tarefa sob demanda. Query `task` = `indices` (padrão) | `outlook` |
 | `regional` | `0 7 * * *` (diário) | Open-Meteo Seasonal (14 pontos, 1 requisição) |
 | `alerts` | `*/30 * * * *` | INMET (avisos ativos) + NASA EONET (eventos abertos dos últimos 30 dias) |
 | `news` | `*/30 * * * *` | GNews (1 busca, se houver chave) + RSS da Agência Brasil |
+| `charts` | `20 8 * * *` (diário) | Grades NMME do Niño 3.4 e mapas sazonais do CPTEC |
 
 - Cada tarefa roda uma vez ao iniciar o serviço e tem trava própria (`isSyncing`). A tarefa `news` só roda no start se a última coleta tiver mais de 30 min.
 - Índices: um hash SHA-1 em memória pula o parsing quando o arquivo não mudou; gravação idempotente com `bulkWrite` + `upsert` pela chave única `{ index, date }`. Falha em um arquivo não interrompe os outros; o erro fica em `tasks.indices.lastError`.
@@ -486,6 +511,8 @@ Coleção `enso_news_cache` (TTL de 30 dias em `publishedAt`):
 | `link` | string (único) |
 | `title` | string |
 | `sourceName` | string |
+| `description` | trecho curto ou `null` |
+| `imageUrl` | capa `https` ou `null` |
 | `publishedAt`, `fetchedAt` | Date |
 
 Coleção `enso_api_usage` (contador de cota, TTL de 7 dias em `lastCallAt`):

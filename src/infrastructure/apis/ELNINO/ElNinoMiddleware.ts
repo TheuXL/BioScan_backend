@@ -3,6 +3,7 @@ import {
   AlertGroup,
   AlertSeverity,
   BrazilRegion,
+  CHART_CONFIG,
   EPISODES_LIMIT,
   EnsoIndex,
   EnsoSyncTask,
@@ -154,6 +155,36 @@ export function validateNewsLimit(req: Request, res: Response, next: NextFunctio
   if (!Number.isInteger(parsed) || parsed < NEWS_CONFIG.LIMIT.MIN || parsed > NEWS_CONFIG.LIMIT.MAX) {
     res.status(400).json({
       message: `Invalid limit. Use an integer between ${NEWS_CONFIG.LIMIT.MIN} and ${NEWS_CONFIG.LIMIT.MAX}.`
+    });
+    return;
+  }
+
+  next();
+}
+
+export function validateBrazilMapQuery(req: Request, res: Response, next: NextFunction): void {
+  const { season, year, variable } = req.query;
+
+  if (season !== undefined && !(CHART_CONFIG.SEASONS as readonly string[]).includes(String(season))) {
+    res.status(400).json({
+      message: `Invalid season. Valid seasons: ${CHART_CONFIG.SEASONS.join(', ')}`
+    });
+    return;
+  }
+
+  if (year !== undefined && !/^\d{4}$/.test(String(year))) {
+    res.status(400).json({ message: 'Invalid year. Use a four-digit year.' });
+    return;
+  }
+
+  if ((season === undefined) !== (year === undefined)) {
+    res.status(400).json({ message: 'season and year must be sent together.' });
+    return;
+  }
+
+  if (variable !== undefined && !(CHART_CONFIG.VARIABLES as readonly string[]).includes(String(variable))) {
+    res.status(400).json({
+      message: `Invalid variable. Valid variables: ${CHART_CONFIG.VARIABLES.join(', ')}`
     });
     return;
   }

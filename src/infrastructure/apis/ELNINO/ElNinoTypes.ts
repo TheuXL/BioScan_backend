@@ -37,7 +37,8 @@ export enum EnsoSyncTask {
   OUTLOOK = 'outlook',
   REGIONAL = 'regional',
   ALERTS = 'alerts',
-  NEWS = 'news'
+  NEWS = 'news',
+  CHARTS = 'charts'
 }
 
 export enum BrazilRegion {
@@ -148,7 +149,8 @@ export const COLLECTION = {
   REGIONAL_OUTLOOK: 'enso_regional_outlook',
   ALERTS: 'enso_alert_cache',
   NEWS: 'enso_news_cache',
-  API_USAGE: 'enso_api_usage'
+  API_USAGE: 'enso_api_usage',
+  CHARTS: 'enso_chart_cache'
 } as const;
 
 export const SYNC_CONFIG: Record<EnsoSyncTask, { INTERVAL: string; TIMEZONE: string }> = {
@@ -170,6 +172,10 @@ export const SYNC_CONFIG: Record<EnsoSyncTask, { INTERVAL: string; TIMEZONE: str
   },
   [EnsoSyncTask.NEWS]: {
     INTERVAL: '*/30 * * * *',
+    TIMEZONE: 'UTC'
+  },
+  [EnsoSyncTask.CHARTS]: {
+    INTERVAL: '20 8 * * *',
     TIMEZONE: 'UTC'
   }
 };
@@ -224,6 +230,22 @@ export const CEMADEN_URL = 'http://mapainterativo.cemaden.gov.br/';
 
 export const CPTEC_URL = 'https://clima.cptec.inpe.br/';
 
+export const CHART_CONFIG = {
+  NMME_BASE: 'https://ftp.cpc.ncep.noaa.gov/NMME/realtime_anom/ENSMEAN/',
+  CPTEC_BASE: 'https://sftp.cptec.inpe.br/clima/MultiModelo/binctl/',
+  NMME_SOURCE: 'NOAA CPC NMME',
+  CPTEC_SOURCE: 'CPTEC/INPE multimodelo',
+  CPTEC_LICENSE: 'CC BY-ND 3.0',
+  NINO34_BOX: { latMin: -5, latMax: 5, lonMin: 190, lonMax: 240 },
+  SEASONS: ['DJF', 'JFM', 'FMA', 'MAM', 'AMJ', 'MJJ', 'JJA', 'JAS', 'ASO', 'SON', 'OND', 'NDJ'],
+  MONTHS: ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'],
+  LOOKBACK_MONTHS: 2,
+  LOOKAHEAD_MONTHS: 8,
+  VARIABLES: ['precipitation', 'temperature']
+} as const;
+
+export type BrazilMapVariable = typeof CHART_CONFIG.VARIABLES[number];
+
 export const NEWS_CONFIG = {
   GNEWS_URL: 'https://gnews.io/api/v4/search',
   GNEWS_QUERY: '"El Niño" OR "La Niña"',
@@ -246,6 +268,7 @@ export const NEWS_CONFIG = {
   ],
   KEYWORDS: ['el nino', 'la nina', 'enso'],
   LIMIT: { DEFAULT: 20, MIN: 1, MAX: 30 },
+  EXCERPT_MAX: 220,
   CACHE_LIMIT: 30,
   RETENTION_DAYS: 30,
   STALE_MINUTES: 90,
@@ -700,6 +723,57 @@ export interface OutlookSyncResult {
   probabilities: number;
 }
 
+export interface EnsoPlumePoint {
+  date: Date;
+  value: number;
+}
+
+export interface EnsoPlumeModel {
+  id: string;
+  name: string;
+  points: EnsoPlumePoint[];
+}
+
+export interface EnsoPlume {
+  issuedAt: Date;
+  source: EnsoSourceLink;
+  models: EnsoPlumeModel[];
+  updatedAt: Date | null;
+}
+
+export interface BrazilMapSeason {
+  season: string;
+  year: number;
+  start: Date;
+}
+
+export interface BrazilMapGrid {
+  season: string;
+  year: number;
+  start: Date;
+  variable: BrazilMapVariable;
+  unit: 'mm' | 'C';
+  lonStart: number;
+  latStart: number;
+  step: number;
+  columns: number;
+  rows: number;
+  values: Array<number | null>;
+}
+
+export interface BrazilMapsResponse {
+  source: EnsoSourceLink & { license: string };
+  updatedAt: Date | null;
+  seasons: BrazilMapSeason[];
+  map: BrazilMapGrid | null;
+}
+
+export interface ChartsSyncResult {
+  skipped: boolean;
+  plumeModels: number;
+  maps: number;
+}
+
 export interface GetSeriesOptions {
   from?: Date;
   to?: Date;
@@ -752,6 +826,8 @@ export interface EnsoNewsItem {
   sourceName: string;
   publishedAt: Date;
   link: string;
+  description: string | null;
+  imageUrl: string | null;
 }
 
 export interface EnsoNewsResponse {
