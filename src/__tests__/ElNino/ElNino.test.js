@@ -89,6 +89,30 @@ describe('ElNino Module - Integration Tests (Real NOAA CPC / PSL / Open-Meteo / 
     expect(Object.values(EnsoAlertStatus)).toContain(response.body.officialStatus);
   });
 
+  test('GET /api/enso/plume returns the NMME Niño 3.4 forecast', async () => {
+    await service.syncCharts(true);
+    const response = await request(app).get('/api/enso/plume');
+
+    expect(response.status).toBe(200);
+    expect(response.body.models.length).toBeGreaterThan(0);
+    expect(response.body.models[0].points.length).toBeGreaterThan(0);
+    expect(response.body.models[0].points[0]).toEqual(expect.objectContaining({
+      date: expect.any(String),
+      value: expect.any(Number)
+    }));
+  }, 120000);
+
+  test('GET /api/enso/brazil-maps returns a CPTEC anomaly grid', async () => {
+    const response = await request(app).get('/api/enso/brazil-maps?variable=precipitation');
+
+    expect(response.status).toBe(200);
+    expect(response.body.seasons.length).toBeGreaterThan(0);
+    expect(response.body.map.values.length).toBe(response.body.map.columns * response.body.map.rows);
+    expect(response.body.map.values.some((value) => typeof value === 'number')).toBe(true);
+    expect((await request(app).get('/api/enso/brazil-maps?season=DJF')).status).toBe(400);
+    expect((await request(app).get('/api/enso/brazil-maps?variable=wind')).status).toBe(400);
+  }, 60000);
+
   test('GET /api/enso/forecast returns the latest outlook', async () => {
     const response = await request(app).get('/api/enso/forecast');
 
@@ -178,7 +202,7 @@ describe('ElNino Module - Integration Tests (Real NOAA CPC / PSL / Open-Meteo / 
     expect(second).toMatchObject({ skipped: true, upserted: 0 });
   }, 60000);
 
-  test('GET /api/enso/news returns headlines without article bodies', async () => {
+  test('GET /api/enso/news returns headlines with excerpt and cover, without article bodies', async () => {
     const response = await request(app).get('/api/enso/news?limit=20');
 
     expect(response.status).toBe(200);
@@ -189,8 +213,15 @@ describe('ElNino Module - Integration Tests (Real NOAA CPC / PSL / Open-Meteo / 
       expect(item.sourceName).toEqual(expect.any(String));
       expect(item.link).toMatch(/^https?:\/\//);
       expect(item.publishedAt).toBeTruthy();
-      expect(item).not.toHaveProperty('description');
+      expect(item).toHaveProperty('description');
+      expect(item).toHaveProperty('imageUrl');
       expect(item).not.toHaveProperty('content');
+      if (item.description) {
+        expect(item.description.length).toBeLessThanOrEqual(220);
+      }
+      if (item.imageUrl) {
+        expect(item.imageUrl).toMatch(/^https:\/\//);
+      }
     });
   });
 
@@ -217,7 +248,7 @@ describe('ElNino Module - Integration Tests (Real NOAA CPC / PSL / Open-Meteo / 
     const response = await request(app).get('/api/enso/sync-status');
 
     expect(response.status).toBe(200);
-    expect(Object.keys(response.body.tasks)).toEqual(['indices', 'outlook', 'regional', 'alerts', 'news']);
+    expect(Object.keys(response.body.tasks)).toEqual(['indices', 'outlook', 'regional', 'alerts', 'news', 'charts']);
     expect(response.body.tasks.outlook.lastError).toBeNull();
     expect(response.body.budgets[ApiProvider.OPEN_METEO].usedToday)
       .toBeLessThanOrEqual(response.body.budgets[ApiProvider.OPEN_METEO].dailyBudget);

@@ -5,10 +5,13 @@ import {
   API_USAGE_RETENTION_DAYS,
   ApiProvider,
   BrazilRegion,
+  BrazilMapGrid,
+  BrazilMapSeason,
   COLLECTION,
   EnsoAlert,
   EnsoFrequency,
   EnsoIndex,
+  EnsoPlumeModel,
   EnsoProbability,
   EnsoSourceLink,
   NEWS_CONFIG,
@@ -312,6 +315,8 @@ export interface IEnsoNews extends Document {
   sourceName: string;
   publishedAt: Date;
   fetchedAt: Date;
+  description: string | null;
+  imageUrl: string | null;
 }
 
 const ensoNewsSchema = new Schema<IEnsoNews>({
@@ -334,6 +339,14 @@ const ensoNewsSchema = new Schema<IEnsoNews>({
   fetchedAt: {
     type: Date,
     required: true
+  },
+  description: {
+    type: String,
+    default: null
+  },
+  imageUrl: {
+    type: String,
+    default: null
   }
 }, {
   collection: COLLECTION.NEWS
@@ -392,4 +405,66 @@ export const EnsoApiUsageModel: Model<IEnsoApiUsage> = mongoose.model<IEnsoApiUs
   'EnsoApiUsage',
   ensoApiUsageSchema,
   COLLECTION.API_USAGE
+);
+
+export interface IEnsoChartCache extends Document {
+  key: 'plume' | 'brazil_maps';
+  issuedAt: Date;
+  source: EnsoSourceLink;
+  license?: string;
+  models?: EnsoPlumeModel[];
+  seasons?: BrazilMapSeason[];
+  maps?: BrazilMapGrid[];
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+const ensoPlumePointSchema = new Schema({
+  date: { type: Date, required: true },
+  value: { type: Number, required: true }
+}, { _id: false });
+
+const ensoPlumeModelSchema = new Schema<EnsoPlumeModel>({
+  id: { type: String, required: true },
+  name: { type: String, required: true },
+  points: { type: [ensoPlumePointSchema], required: true }
+}, { _id: false });
+
+const brazilMapSeasonSchema = new Schema<BrazilMapSeason>({
+  season: { type: String, required: true },
+  year: { type: Number, required: true },
+  start: { type: Date, required: true }
+}, { _id: false });
+
+const brazilMapGridSchema = new Schema<BrazilMapGrid>({
+  season: { type: String, required: true },
+  year: { type: Number, required: true },
+  start: { type: Date, required: true },
+  variable: { type: String, required: true },
+  unit: { type: String, required: true },
+  lonStart: { type: Number, required: true },
+  latStart: { type: Number, required: true },
+  step: { type: Number, required: true },
+  columns: { type: Number, required: true },
+  rows: { type: Number, required: true },
+  values: { type: [Schema.Types.Mixed], required: true }
+}, { _id: false });
+
+const ensoChartCacheSchema = new Schema<IEnsoChartCache>({
+  key: { type: String, required: true, unique: true, enum: ['plume', 'brazil_maps'] },
+  issuedAt: { type: Date, required: true },
+  source: { type: ensoSourceLinkSchema, required: true },
+  license: { type: String },
+  models: { type: [ensoPlumeModelSchema] },
+  seasons: { type: [brazilMapSeasonSchema] },
+  maps: { type: [brazilMapGridSchema] }
+}, {
+  timestamps: true,
+  collection: COLLECTION.CHARTS
+});
+
+export const EnsoChartCacheModel: Model<IEnsoChartCache> = mongoose.model<IEnsoChartCache>(
+  'EnsoChartCache',
+  ensoChartCacheSchema,
+  COLLECTION.CHARTS
 );

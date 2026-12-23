@@ -22,10 +22,15 @@ import {
   BRAZIL_REGION_POINTS,
   BRAZIL_REGION_PRIORITY,
   Bbox,
+  BrazilMapGrid,
+  BrazilMapVariable,
+  BrazilMapsResponse,
   BrazilOutlook,
   BrazilRegion,
   CEMADEN_URL,
+  CHART_CONFIG,
   CPTEC_URL,
+  ChartsSyncResult,
   ClimateSeason,
   EONET_CONFIG,
   EnsoAgreement,
@@ -63,6 +68,9 @@ import {
   EnsoIntensity,
   EnsoOutlookSnapshot,
   EnsoPhase,
+  EnsoPlume,
+  EnsoPlumeModel,
+  EnsoPlumePoint,
   EnsoProbability,
   EnsoSeries,
   EnsoStatus,
@@ -95,6 +103,7 @@ import {
 import {
   EnsoAlertModel,
   EnsoApiUsageModel,
+  EnsoChartCacheModel,
   EnsoIndexSeriesModel,
   EnsoNewsModel,
   EnsoOutlookModel,
@@ -123,6 +132,8 @@ interface GnewsArticle {
   title?: string;
   url?: string;
   publishedAt?: string;
+  description?: string;
+  image?: string;
   source?: { name?: string };
 }
 
@@ -198,6 +209,7 @@ export class ElNinoService {
   private client: AxiosInstance;
   private inmetClient: AxiosInstance;
   private newsClient: AxiosInstance;
+  private binaryClient: AxiosInstance;
   private baseUrl: string;
   private openMeteoService: Pick<OpenMeteoService, 'getSeasonal'>;
   private nasaEonetService: Pick<NasaEonetService, 'getEvents'>;
@@ -217,7 +229,8 @@ export class ElNinoService {
     [EnsoSyncTask.OUTLOOK]: { isSyncing: false, lastSyncTime: null, lastError: null },
     [EnsoSyncTask.REGIONAL]: { isSyncing: false, lastSyncTime: null, lastError: null },
     [EnsoSyncTask.ALERTS]: { isSyncing: false, lastSyncTime: null, lastError: null },
-    [EnsoSyncTask.NEWS]: { isSyncing: false, lastSyncTime: null, lastError: null }
+    [EnsoSyncTask.NEWS]: { isSyncing: false, lastSyncTime: null, lastError: null },
+    [EnsoSyncTask.CHARTS]: { isSyncing: false, lastSyncTime: null, lastError: null }
   };
 
   constructor(config?: ElNinoServiceConfig) {
@@ -242,6 +255,13 @@ export class ElNinoService {
       timeout: NEWS_CONFIG.TIMEOUT_MS,
       headers: {
         'Accept': 'application/json, application/rss+xml, application/xml, text/xml'
+      }
+    });
+    this.binaryClient = axios.create({
+      timeout: 60000,
+      responseType: 'arraybuffer',
+      headers: {
+        'User-Agent': 'BioScan-Backend/1.0'
       }
     });
   }
@@ -308,7 +328,7 @@ export class ElNinoService {
   syncTask(
     task: EnsoSyncTask,
     options: SyncTaskOptions = { force: false }
-  ): Promise<SyncResult | OutlookSyncResult | RegionalSyncResult | AlertsSyncResult | NewsSyncResult> {
+  ): Promise<SyncResult | OutlookSyncResult | RegionalSyncResult | AlertsSyncResult | NewsSyncResult | ChartsSyncResult> {
     switch (task) {
       case EnsoSyncTask.OUTLOOK:
         return this.syncOutlook();
@@ -318,6 +338,8 @@ export class ElNinoService {
         return this.syncAlerts();
       case EnsoSyncTask.NEWS:
         return this.syncNews(options.force);
+      case EnsoSyncTask.CHARTS:
+        return this.syncCharts(options.force);
       default:
         return this.syncIndices();
     }
@@ -581,11 +603,19 @@ export class ElNinoService {
     const title = this.decodeXml(this.rssField(block, 'title'));
     const link = this.decodeXml(this.rssField(block, 'link'));
     const publishedAt = new Date(this.rssField(block, 'pubDate'));
-    const description = this.rssPlainText(this.rssField(block, 'description'));
+    const rawDescription = this.rssField(block, 'description');
+    const description = this.rssPlainText(rawDescription);
     if (!title || !link || Number.isNaN(publishedAt.getTime()) || !this.matchesNewsKeywords(`${title} ${description}`)) {
       return null;
     }
-    return { title, sourceName, publishedAt, link };
+    return {
+      title,
+      sourceName,
+      publishedAt,
+      link,
+      description: this.newsExcerpt(description),
+      imageUrl: this.newsImageUrl(this.rssField(block, 'imagem-destaque') || this.rssImageFromHtml(rawDescription))
+    };
   }
 
   private toGnewsItem(article: GnewsArticle): EnsoNewsItem | null {
@@ -596,7 +626,37 @@ export class ElNinoService {
     if (!title || !link || !publishedAt || Number.isNaN(publishedAt.getTime())) {
       return null;
     }
-    return { title, sourceName, publishedAt, link };
+    return {
+      title,
+      sourceName,
+      publishedAt,
+      link,
+      description: this.newsExcerpt(article.description ?? ''),
+      imageUrl: this.newsImageUrl(article.image)
+    };
+  }
+
+  private newsExcerpt(value: string): string | null {
+    const plain = value.replace(/\s+/g, ' ').trim();
+    if (!plain) return null;
+    if (plain.length <= NEWS_CONFIG.EXCERPT_MAX) return plain;
+    return `${plain.slice(0, NEWS_CONFIG.EXCERPT_MAX - 1).trim()}…`;
+  }
+
+  private newsImageUrl(value?: string): string | null {
+    const url = this.decodeXml(value ?? '').trim();
+    if (!/^https:\/\//i.test(url)) return null;
+    if (/logo|ebc\.(png|gif)|width:\s*1px/i.test(url)) return null;
+    return url;
+  }
+
+  private rssImageFromHtml(value: string): string {
+    const decoded = this.decodeXml(value);
+    const matches = [...decoded.matchAll(/<img[^>]+src=["']([^"']+)["']/gi)];
+    const image = matches
+      .map((match) => match[1])
+      .find((src) => this.newsImageUrl(src));
+    return image ?? '';
   }
 
   private rssField(block: string, tag: string): string {
@@ -702,12 +762,16 @@ export class ElNinoService {
     return !fetchedAt || Date.now() - fetchedAt.getTime() > NEWS_CONFIG.STALE_MINUTES * MS_PER_MINUTE;
   }
 
-  private toNewsItem(document: Pick<IEnsoNews, 'title' | 'sourceName' | 'publishedAt' | 'link'>): EnsoNewsItem {
+  private toNewsItem(
+    document: Pick<IEnsoNews, 'title' | 'sourceName' | 'publishedAt' | 'link' | 'description' | 'imageUrl'>
+  ): EnsoNewsItem {
     return {
       title: document.title,
       sourceName: document.sourceName,
       publishedAt: document.publishedAt,
-      link: document.link
+      link: document.link,
+      description: document.description ?? null,
+      imageUrl: document.imageUrl ?? null
     };
   }
 
@@ -930,6 +994,359 @@ export class ElNinoService {
   private async fetchText(url: string): Promise<string> {
     const response = await this.client.get<string>(url);
     return response.data;
+  }
+
+  private async fetchBuffer(url: string): Promise<Buffer> {
+    const response = await this.binaryClient.get<ArrayBuffer>(url);
+    return Buffer.from(response.data);
+  }
+
+  private async chartsAreFresh(): Promise<boolean> {
+    const today = this.utcDay();
+    const documents = await EnsoChartCacheModel.find({ key: { $in: ['plume', 'brazil_maps'] } }).lean();
+    return documents.length === 2 && documents.every((document) => document.updatedAt && this.utcDay(document.updatedAt) === today);
+  }
+
+  private listLinks(html: string): string[] {
+    return [...html.matchAll(/href="([^"]+)"/gi)].map((match) => match[1]);
+  }
+
+  private async syncPlume(): Promise<number> {
+    const listing = await this.fetchText(CHART_CONFIG.NMME_BASE);
+    const issues = this.listLinks(listing)
+      .map((link) => link.replace(/\/$/, '').split('/').pop() ?? '')
+      .filter((name) => /^\d{10}$/.test(name))
+      .sort();
+    const issue = issues[issues.length - 1];
+    if (!issue) {
+      throw new Error('NMME issue folder not found.');
+    }
+
+    const issueUrl = `${CHART_CONFIG.NMME_BASE}${issue}/`;
+    const files = this.listLinks(await this.fetchText(issueUrl))
+      .map((link) => link.split('/').pop() ?? '')
+      .filter((name) => /\.tmpsfc\.\d{6}\.ENSMEAN\.anom\.nc$/i.test(name));
+
+    if (files.length === 0) {
+      throw new Error('NMME ensemble files not found.');
+    }
+
+    const models: EnsoPlumeModel[] = [];
+    for (const file of files) {
+      const buffer = await this.fetchBuffer(`${issueUrl}${file}`);
+      const points = this.readNino34Plume(buffer);
+      if (points.length === 0) {
+        continue;
+      }
+      const id = file.replace(/\.tmpsfc\.\d{6}\.ENSMEAN\.anom\.nc$/i, '');
+      models.push({ id, name: id === 'NMME' ? 'NMME' : id, points });
+    }
+
+    models.sort((left, right) => Number(right.id === 'NMME') - Number(left.id === 'NMME') || left.id.localeCompare(right.id));
+    if (models.length === 0) {
+      throw new Error('NMME Niño 3.4 plume is empty.');
+    }
+
+    const issuedAt = new Date(`${issue.slice(0, 4)}-${issue.slice(4, 6)}-${issue.slice(6, 8)}T00:00:00Z`);
+    await EnsoChartCacheModel.updateOne(
+      { key: 'plume' },
+      {
+        $set: {
+          issuedAt,
+          source: { name: CHART_CONFIG.NMME_SOURCE, url: 'https://www.cpc.ncep.noaa.gov/products/NMME/' },
+          models
+        }
+      },
+      { upsert: true }
+    );
+
+    return models.length;
+  }
+
+  private async syncBrazilMaps(): Promise<number> {
+    const maps: BrazilMapGrid[] = [];
+    const seasons = new Map<string, { season: string; year: number; start: Date }>();
+
+    for (const season of CHART_CONFIG.SEASONS) {
+      const folder = `${CHART_CONFIG.CPTEC_BASE}${season}/`;
+      const listing = await this.fetchText(folder);
+      const years = [...new Set(
+        this.listLinks(listing)
+          .map((link) => /previsao_anomalia_cptec1\.2_inmet_funceme_(\d{4})_prec\.ctl$/i.exec(link)?.[1])
+          .filter((year): year is string => Boolean(year))
+      )].sort();
+      const year = years[years.length - 1];
+      if (!year) {
+        continue;
+      }
+
+      const precipitation = await this.readCptecMap(folder, season, Number(year), 'precipitation');
+      if (!precipitation || !this.isCurrentBrazilSeason(precipitation.start)) {
+        continue;
+      }
+
+      const temperature = await this.readCptecMap(folder, season, Number(year), 'temperature');
+      maps.push(precipitation);
+      if (temperature) {
+        maps.push(temperature);
+      }
+      seasons.set(`${season}-${year}`, { season, year: Number(year), start: precipitation.start });
+    }
+
+    if (maps.length === 0) {
+      throw new Error('CPTEC seasonal maps not found.');
+    }
+
+    const seasonList = [...seasons.values()].sort((left, right) => left.start.getTime() - right.start.getTime());
+    await EnsoChartCacheModel.updateOne(
+      { key: 'brazil_maps' },
+      {
+        $set: {
+          issuedAt: seasonList[0].start,
+          source: { name: CHART_CONFIG.CPTEC_SOURCE, url: CPTEC_URL },
+          license: CHART_CONFIG.CPTEC_LICENSE,
+          seasons: seasonList,
+          maps
+        }
+      },
+      { upsert: true }
+    );
+
+    return maps.length;
+  }
+
+  private isCurrentBrazilSeason(start: Date): boolean {
+    const now = new Date();
+    const current = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+    const min = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - CHART_CONFIG.LOOKBACK_MONTHS, 1);
+    const max = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + CHART_CONFIG.LOOKAHEAD_MONTHS, 1);
+    const time = start.getTime();
+    return time >= min && time <= max && time + 62 * MS_PER_DAY >= current;
+  }
+
+  private pickBrazilSeason(
+    seasons: Array<{ season: string; year: number; start: Date }>,
+    season?: string,
+    year?: number
+  ): { season: string; year: number; start: Date } | undefined {
+    if (season && year) {
+      return seasons.find((item) => item.season === season && item.year === year);
+    }
+
+    const now = new Date();
+    const current = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+    const started = seasons.filter((item) => item.start.getTime() <= current);
+    return started[started.length - 1] ?? seasons[0];
+  }
+
+  private async readCptecMap(
+    folder: string,
+    season: string,
+    year: number,
+    variable: BrazilMapVariable
+  ): Promise<BrazilMapGrid | null> {
+    const suffix = variable === 'precipitation' ? 'prec' : 'tmp';
+    const base = `${folder}previsao_anomalia_cptec1.2_inmet_funceme_${year}_${suffix}`;
+    const ctl = await this.fetchText(`${base}.ctl`);
+    const header = this.parseCptecCtl(ctl);
+    if (!header) {
+      return null;
+    }
+
+    const buffer = await this.fetchBuffer(`${base}.bin`);
+    const cells = header.columns * header.rows;
+    const offset = header.variables > 1 ? cells : 0;
+    if (buffer.length < (offset + cells) * 4) {
+      throw new Error(`CPTEC grid is shorter than expected: ${base}.bin`);
+    }
+
+    const values: Array<number | null> = [];
+    for (let index = 0; index < cells; index += 1) {
+      const value = buffer.readFloatLE((offset + index) * 4);
+      values.push(!Number.isFinite(value) || Math.abs(value) >= 1e6 || value === header.undef ? null : Math.round(value * 100) / 100);
+    }
+
+    return {
+      season,
+      year,
+      start: header.start,
+      variable,
+      unit: variable === 'precipitation' ? 'mm' : 'C',
+      lonStart: header.lonStart,
+      latStart: header.latStart,
+      step: header.step,
+      columns: header.columns,
+      rows: header.rows,
+      values
+    };
+  }
+
+  private parseCptecCtl(ctl: string): {
+    undef: number;
+    lonStart: number;
+    latStart: number;
+    step: number;
+    columns: number;
+    rows: number;
+    variables: number;
+    start: Date;
+  } | null {
+    const undef = Number(/UNDEF\s+(\S+)/i.exec(ctl)?.[1]);
+    const xdef = /XDEF\s+(\d+)\s+LINEAR\s+(-?\d+(?:\.\d*)?)\s+(-?\d+(?:\.\d*)?)/i.exec(ctl);
+    const ydef = /YDEF\s+(\d+)\s+LINEAR\s+(-?\d+(?:\.\d*)?)\s+(-?\d+(?:\.\d*)?)/i.exec(ctl);
+    const tdef = /TDEF\s+\d+\s+LINEAR\s+([a-z]{3})(\d{4})/i.exec(ctl);
+    const variables = Number(/VARS\s+(\d+)/i.exec(ctl)?.[1]);
+    if (!xdef || !ydef || !tdef || !Number.isFinite(undef) || !Number.isFinite(variables)) {
+      return null;
+    }
+
+    const month = CHART_CONFIG.MONTHS.indexOf(tdef[1].toLowerCase() as typeof CHART_CONFIG.MONTHS[number]);
+    if (month < 0) {
+      return null;
+    }
+
+    return {
+      undef,
+      columns: Number(xdef[1]),
+      lonStart: Number(xdef[2]),
+      step: Number(xdef[3]),
+      rows: Number(ydef[1]),
+      latStart: Number(ydef[2]),
+      variables,
+      start: new Date(Date.UTC(Number(tdef[2]), month, 1))
+    };
+  }
+
+  private readNino34Plume(buffer: Buffer): EnsoPlumePoint[] {
+    const dataset = this.readClassicNetcdf(buffer);
+    const lat = dataset.variables.lat;
+    const lon = dataset.variables.lon;
+    const target = dataset.variables.target;
+    const fcst = dataset.variables.fcst;
+    if (!lat || !lon || !target || !fcst || fcst.dimensions.join(',') !== 'target,lat,lon') {
+      throw new Error('Unexpected NMME NetCDF layout.');
+    }
+
+    const latValues = this.readNetcdfFloats(buffer, lat.begin, lat.count);
+    const lonValues = this.readNetcdfFloats(buffer, lon.begin, lon.count);
+    const targetValues = this.readNetcdfFloats(buffer, target.begin, target.count);
+    const latIndex = latValues.flatMap((value, index) => (
+      value >= CHART_CONFIG.NINO34_BOX.latMin && value <= CHART_CONFIG.NINO34_BOX.latMax ? [index] : []
+    ));
+    const lonIndex = lonValues.flatMap((value, index) => (
+      value >= CHART_CONFIG.NINO34_BOX.lonMin && value <= CHART_CONFIG.NINO34_BOX.lonMax ? [index] : []
+    ));
+    const points: EnsoPlumePoint[] = [];
+
+    targetValues.forEach((monthIndex, timeIndex) => {
+      let sum = 0;
+      let count = 0;
+      let zeros = 0;
+      latIndex.forEach((row) => {
+        lonIndex.forEach((column) => {
+          const offset = fcst.begin + ((timeIndex * latValues.length + row) * lonValues.length + column) * 4;
+          const value = buffer.readFloatBE(offset);
+          if (!Number.isFinite(value) || Math.abs(value) >= 1e6) {
+            return;
+          }
+          if (value === 0) {
+            zeros += 1;
+          }
+          sum += value;
+          count += 1;
+        });
+      });
+
+      if (count === 0 || zeros === count) {
+        return;
+      }
+
+      points.push({
+        date: new Date(Date.UTC(1960, Math.round(monthIndex), 1)),
+        value: Math.round((sum / count) * 100) / 100
+      });
+    });
+
+    return points;
+  }
+
+  private readClassicNetcdf(buffer: Buffer): {
+    variables: Record<string, { dimensions: string[]; begin: number; count: number }>;
+  } {
+    if (buffer.subarray(0, 3).toString('ascii') !== 'CDF' || buffer[3] !== 1) {
+      throw new Error('Unsupported NetCDF file.');
+    }
+
+    let offset = 4;
+    const readU32 = () => {
+      const value = buffer.readUInt32BE(offset);
+      offset += 4;
+      return value;
+    };
+    const readName = () => {
+      const length = readU32();
+      const value = buffer.subarray(offset, offset + length).toString('latin1');
+      offset += length + ((4 - (length % 4)) % 4);
+      return value;
+    };
+    const skipAttributes = (count: number) => {
+      for (let index = 0; index < count; index += 1) {
+        readName();
+        const type = readU32();
+        const elements = readU32();
+        const size = type === 1 || type === 2 ? 1 : type === 3 ? 2 : type === 4 || type === 5 ? 4 : type === 6 ? 8 : 0;
+        if (size === 0) {
+          throw new Error('Unsupported NetCDF attribute.');
+        }
+        const bytes = size * elements;
+        offset += bytes + ((4 - (bytes % 4)) % 4);
+      }
+    };
+
+    readU32();
+    const dimensionTag = readU32();
+    const dimensionCount = dimensionTag === 0 ? 0 : readU32();
+    if (dimensionTag !== 0 && dimensionTag !== 10) {
+      throw new Error('Invalid NetCDF dimension list.');
+    }
+    const dimensions = Array.from({ length: dimensionCount }, () => ({ name: readName(), size: readU32() }));
+
+    const attributeTag = readU32();
+    const attributeCount = attributeTag === 0 ? 0 : readU32();
+    if (attributeTag !== 0 && attributeTag !== 12) {
+      throw new Error('Invalid NetCDF attribute list.');
+    }
+    skipAttributes(attributeCount);
+
+    const variableTag = readU32();
+    const variableCount = variableTag === 0 ? 0 : readU32();
+    if (variableTag !== 0 && variableTag !== 11) {
+      throw new Error('Invalid NetCDF variable list.');
+    }
+
+    const variables: Record<string, { dimensions: string[]; begin: number; count: number }> = {};
+    for (let index = 0; index < variableCount; index += 1) {
+      const name = readName();
+      const dimensionIds = Array.from({ length: readU32() }, () => readU32());
+      const nestedTag = readU32();
+      const nestedCount = nestedTag === 0 ? 0 : readU32();
+      skipAttributes(nestedCount);
+      const type = readU32();
+      readU32();
+      const begin = readU32();
+      if (type !== 5) {
+        continue;
+      }
+      const names = dimensionIds.map((id) => dimensions[id]?.name ?? '');
+      const count = dimensionIds.reduce((total, id) => total * (dimensions[id]?.size || 1), 1);
+      variables[name] = { dimensions: names, begin, count };
+    }
+
+    return { variables };
+  }
+
+  private readNetcdfFloats(buffer: Buffer, begin: number, count: number): number[] {
+    return Array.from({ length: count }, (_, index) => buffer.readFloatBE(begin + index * 4));
   }
 
   private async syncSourceFile(file: SourceFile): Promise<SourceFileOutcome> {
@@ -1310,6 +1727,105 @@ export class ElNinoService {
       sources: outlook.sources.map(({ name, url }) => ({ name, url })),
       iriUrl: API_CONFIG.IRI_PLUME_URL,
       updatedAt: outlook.updatedAt ?? null
+    };
+  }
+
+  async syncCharts(force: boolean): Promise<ChartsSyncResult> {
+    return this.runTask(EnsoSyncTask.CHARTS, async () => {
+      if (!force && await this.chartsAreFresh()) {
+        const [plume, maps] = await Promise.all([
+          EnsoChartCacheModel.findOne({ key: 'plume' }).lean(),
+          EnsoChartCacheModel.findOne({ key: 'brazil_maps' }).lean()
+        ]);
+        const result: ChartsSyncResult = {
+          skipped: true,
+          plumeModels: plume?.models?.length ?? 0,
+          maps: maps?.maps?.length ?? 0
+        };
+        return { result, error: null };
+      }
+
+      const errors: string[] = [];
+      let plumeModels = 0;
+      let maps = 0;
+
+      try {
+        plumeModels = await this.syncPlume();
+      } catch (error: unknown) {
+        errors.push(`plume: ${this.toMessage(error)}`);
+      }
+
+      try {
+        maps = await this.syncBrazilMaps();
+      } catch (error: unknown) {
+        errors.push(`maps: ${this.toMessage(error)}`);
+      }
+
+      if (plumeModels === 0 && maps === 0) {
+        throw new Error(errors.join('; ') || 'ENSO chart sources returned no data.');
+      }
+
+      console.log(`[${new Date().toISOString()}] ENSO charts sync completed: ${plumeModels} plume models, ${maps} maps.`);
+
+      const result: ChartsSyncResult = { skipped: false, plumeModels, maps };
+      return {
+        result,
+        error: errors.length > 0 ? errors.join('; ') : null
+      };
+    });
+  }
+
+  async getPlume(): Promise<EnsoPlume | null> {
+    const cached = await EnsoChartCacheModel.findOne({ key: 'plume' }).lean();
+    if (!cached?.models?.length) {
+      return null;
+    }
+
+    return {
+      issuedAt: cached.issuedAt,
+      source: { name: cached.source.name, url: cached.source.url },
+      models: cached.models.map((model) => ({
+        id: model.id,
+        name: model.name,
+        points: model.points.map((point) => ({ date: point.date, value: point.value }))
+      })),
+      updatedAt: cached.updatedAt ?? null
+    };
+  }
+
+  async getBrazilMaps(season?: string, year?: number, variable: BrazilMapVariable = 'precipitation'): Promise<BrazilMapsResponse | null> {
+    const cached = await EnsoChartCacheModel.findOne({ key: 'brazil_maps' }).lean();
+    if (!cached?.maps?.length || !cached.seasons?.length) {
+      return null;
+    }
+
+    const seasons = [...cached.seasons].sort((left, right) => left.start.getTime() - right.start.getTime());
+    const selected = this.pickBrazilSeason(seasons, season, year);
+    const map = selected
+      ? cached.maps.find((item) => item.season === selected.season && item.year === selected.year && item.variable === variable) ?? null
+      : null;
+
+    return {
+      source: {
+        name: cached.source.name,
+        url: cached.source.url,
+        license: cached.license ?? CHART_CONFIG.CPTEC_LICENSE
+      },
+      updatedAt: cached.updatedAt ?? null,
+      seasons: seasons.map((item) => ({ season: item.season, year: item.year, start: item.start })),
+      map: map ? {
+        season: map.season,
+        year: map.year,
+        start: map.start,
+        variable: map.variable,
+        unit: map.unit,
+        lonStart: map.lonStart,
+        latStart: map.latStart,
+        step: map.step,
+        columns: map.columns,
+        rows: map.rows,
+        values: map.values
+      } : null
     };
   }
 

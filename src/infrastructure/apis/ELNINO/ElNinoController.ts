@@ -3,6 +3,7 @@ import { ElNinoService } from './ElNinoService';
 import { parseIndexNames } from './ElNinoMiddleware';
 import {
   AlertFilters,
+  BrazilMapVariable,
   BrazilRegion,
   DEFAULT_INDICES,
   EPISODES_LIMIT,
@@ -89,6 +90,43 @@ export class ElNinoController {
       const message = error instanceof Error ? error.message : String(error);
       console.error('ElNino getForecast:', message);
       res.status(500).json({ message: 'Could not fetch ENSO forecast.', error: message });
+    }
+  }
+
+  async getPlume(_req: Request, res: Response): Promise<void> {
+    try {
+      const plume = await this.service.getPlume();
+      if (!plume) {
+        res.status(503).json({ message: 'ENSO plume not synchronized yet.' });
+        return;
+      }
+      res.json(plume);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('ElNino getPlume:', message);
+      res.status(500).json({ message: 'Could not fetch ENSO plume.', error: message });
+    }
+  }
+
+  async getBrazilMaps(req: Request, res: Response): Promise<void> {
+    try {
+      const season = typeof req.query.season === 'string' ? req.query.season : undefined;
+      const year = typeof req.query.year === 'string' ? Number(req.query.year) : undefined;
+      const variable = (typeof req.query.variable === 'string' ? req.query.variable : 'precipitation') as BrazilMapVariable;
+      const maps = await this.service.getBrazilMaps(season, year, variable);
+      if (!maps) {
+        res.status(503).json({ message: 'ENSO Brazil maps not synchronized yet.' });
+        return;
+      }
+      if ((season || year) && !maps.map) {
+        res.status(404).json({ message: 'Brazil map not found for the requested season.' });
+        return;
+      }
+      res.json(maps);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('ElNino getBrazilMaps:', message);
+      res.status(500).json({ message: 'Could not fetch ENSO Brazil maps.', error: message });
     }
   }
 
