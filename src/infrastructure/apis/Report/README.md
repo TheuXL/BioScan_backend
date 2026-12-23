@@ -36,7 +36,7 @@ Os avisos do INMET (`aviso_inmet`) são lidos do cache Mongo `enso_alert_cache` 
 | Método | Caminho | Descrição |
 |--------|---------|-----------|
 | `GET` | `/` | Descoberta: camadas, idiomas e limites. |
-| `GET` | `/:layerId/pdf` | Download do PDF. `layerId`: `incendio`, `ameacada_gbif`, `sismo`, `lixo_marinho`, `geleira`, `aviso_inmet`, `anomalia_sst`. `lang` (padrão `pt`): `en`, `zh`, `hi`, `es`, `fr`, `ar`, `bn`, `pt`, `ru`, `ur`, `id`, `de`, `ja`. Aceita os mesmos filtros da camada (bbox, datas, `category`, `kingdom`, `startDate`/`endDate`, `region`, `uf`, `severity`, `group`, `date`, etc.). `limit` padrão **2000**, máximo **5000**. |
+| `GET` | `/:layerId/pdf` | Download do PDF. `layerId`: `incendio`, `ameacada_gbif`, `sismo`, `lixo_marinho`, `geleira`, `aviso_inmet`, `anomalia_sst`. `lang` (padrão `pt`): `en`, `zh`, `hi`, `es`, `fr`, `ar`, `bn`, `pt`, `ru`, `ur`, `id`, `de`, `ja`. O arquivo é salvo com o título da camada no idioma escolhido. Aceita os mesmos filtros da camada (bbox, datas, `category`, `kingdom`, `startDate`/`endDate`, `region`, `uf`, `severity`, `group`, `date`, etc.). `limit` padrão **2000**, máximo **5000**. |
 
 Respostas de erro: **400** (camada, idioma ou parâmetros inválidos), **503** (serviço da camada indisponível, ex. MongoDB não ligado), **502** (fonte externa falhou), **500** (falha na geração).
 

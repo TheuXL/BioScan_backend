@@ -14,7 +14,7 @@ export class ReportController {
   async downloadPdf(req: Request, res: Response): Promise<void> {
     try {
       const { lang, ...query } = req.query;
-      const { buffer, fileName } = await this.service.generatePdf(
+      const { buffer, fileName, downloadName } = await this.service.generatePdf(
         req.params.layerId as ReportLayerId,
         query,
         req.app.locals,
@@ -24,7 +24,7 @@ export class ReportController {
         .status(200)
         .set({
           'Content-Type': 'application/pdf',
-          'Content-Disposition': `attachment; filename="${fileName}"`,
+          'Content-Disposition': `attachment; filename="${fileName}"; filename*=UTF-8''${encodeURIComponent(downloadName)}`,
           'Content-Length': String(buffer.length),
           'Access-Control-Expose-Headers': 'Content-Disposition'
         })
