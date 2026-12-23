@@ -29,6 +29,19 @@ import {
 
 const DAY_MS = 86_400_000;
 
+function asciiFileSlug(title: string): string {
+  return title
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^A-Za-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+}
+
+function displayFileName(title: string, date: string): string {
+  return `BioScan - ${title} - ${date}.pdf`.replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 const LATITUDE_BANDS: { min: number; max: number }[] = [
   { min: 60, max: 90 },
   { min: 30, max: 60 },
@@ -295,7 +308,7 @@ export class ReportService {
     query: GlobeQuery,
     runtime: ReportRuntimeServices,
     language: ReportLanguage
-  ): Promise<{ buffer: Buffer; fileName: string }> {
+  ): Promise<{ buffer: Buffer; fileName: string; downloadName: string }> {
     const reportQuery: GlobeQuery = { ...query, limit: String(query.limit ?? REPORT_LIMITS.DEFAULT) };
     if (layerId === 'anomalia_sst' && (reportQuery.date === undefined || reportQuery.date === '')) {
       reportQuery.date = previousUtcDate();
@@ -317,9 +330,14 @@ export class ReportService {
       mapImage,
       alertPolygons: alertLayer?.polygons
     }).render();
+    const date = generatedAt.toISOString().slice(0, 10);
+    const slug = asciiFileSlug(catalog.titulo);
     return {
       buffer,
-      fileName: `bioscan-${layerId}-${language}-${generatedAt.toISOString().slice(0, 10)}.pdf`
+      fileName: slug.length >= 8
+        ? `bioscan-${slug}-${language}-${date}.pdf`
+        : `bioscan-${layerId}-${language}-${date}.pdf`,
+      downloadName: displayFileName(catalog.titulo, date)
     };
   }
 

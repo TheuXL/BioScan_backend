@@ -57,6 +57,16 @@ describe('Report Module - ENSO layers', () => {
     expect(response.headers['content-type']).toMatch(/application\/pdf/);
     expect(response.body.slice(0, 4).toString()).toBe('%PDF');
     expect(response.body.toString('latin1')).toContain('/ca 0.35');
+    expect(response.headers['content-disposition']).toContain('Avisos-Meteorologicos-INMET-pt');
+    expect(decodeURIComponent(response.headers['content-disposition'])).toContain('Avisos Meteorológicos (INMET)');
+  }, 60000);
+
+  test('GET /api/reports/aviso_inmet/pdf saves the file name in the chosen language', async () => {
+    const response = await request(app).get('/api/reports/aviso_inmet/pdf?lang=en');
+
+    expect(response.status).toBe(200);
+    expect(response.headers['content-disposition']).toContain('Weather-Warnings-INMET-en');
+    expect(decodeURIComponent(response.headers['content-disposition'])).toContain('Weather Warnings (INMET)');
   }, 60000);
 
   test('GET /api/reports/anomalia_sst/pdf returns a PDF for the selected date', async () => {
